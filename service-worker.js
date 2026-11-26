@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.22.2-expenses`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.23.0-sales-hq`; 
 
 const APP_SHELL = [
   "./",
@@ -17,6 +17,8 @@ const APP_SHELL = [
   "./reports-dashboard.css",
   "./reports-core.js",
   "./reports-dashboard.js",
+  "./sales-hq.js",
+  "./sales-hq.css",
   "./manifest.webmanifest",
   "./logo.png",
 ];

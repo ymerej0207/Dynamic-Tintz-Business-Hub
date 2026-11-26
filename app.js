@@ -1,23 +1,26 @@
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import {initReports} from "./reports-dashboard.js";
+import {initSalesHQ} from "./sales-hq.js";
 let operationsCache=[],teamTimeCache=[];
 const sb=createClient("https://jypfmjuesuezlmgfmrjq.supabase.co","sb_publishable_pAu0w7YvY4vk5sMect4LQw_-SG6ngls",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}),$=id=>document.getElementById(id);let session,profile,leads=[];
 function toast(m){$("toast").textContent=m;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1800)}
 const reporting=initReports({sb,notify:toast});
+const salesHQ=initSalesHQ({sb,notify:toast,getUser:()=>session?.user,getProfile:()=>profile});
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 function when(v){return v?new Date(v).toLocaleString():"—"}function owner(){return ["owner","manager"].includes(profile.role)}
 async function login(){$("message").textContent="Signing in…";let{error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("message").textContent=error?error.message:""}
 async function reset(){let e=$("email").value.trim();if(!e)return $("message").textContent="Enter your email first.";let{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href});$("message").textContent=error?error.message:"Password reset sent."}
 function lastViewKey(){return `dt.lastView.${session?.user?.id||"guest"}`}
 function allowedView(id){
-  const ownerViews=['owner','leads','reports','followups','quotes','optimizer','rollcalculator','inventory','operations','contentstudio','shortcuts','team','account'];
+  const ownerViews=['owner','leads','reports','followups','quotes','optimizer','rollcalculator','inventory','operations','contentstudio','shortcuts','team','account','sales_hq'];
   const employeeViews=['employee','time','account'];
+  if(profile?.role==='sales')return ['sales_hq','account'].includes(id)&&!!$(id);
   return (owner()?ownerViews:employeeViews).includes(id)&&!!$(id);
 }
 function navigationViewMap(){
   return owner()
-    ?{owner:'dashboard',leads:'loadLeads',reports:'reporting.load',followups:'loadFollowups',quotes:'loadQuotes',optimizer:'loadRollOptimizer',rollcalculator:'renderRollCalculator',inventory:'loadInventory',operations:'loadOperations',contentstudio:'loadContentStudioPage',shortcuts:'renderShortcuts',team:'loadTeam',account:'account'}
-    :{employee:'loadEmployee',time:'loadTime',account:'account'};
+    ?{owner:'dashboard',sales_hq:'salesHQ.load',leads:'loadLeads',reports:'reporting.load',followups:'loadFollowups',quotes:'loadQuotes',optimizer:'loadRollOptimizer',rollcalculator:'renderRollCalculator',inventory:'loadInventory',operations:'loadOperations',contentstudio:'loadContentStudioPage',shortcuts:'renderShortcuts',team:'loadTeam',account:'account'}
+    :(profile?.role==='sales'?{sales_hq:'salesHQ.load',account:'account'}:{employee:'loadEmployee',time:'loadTime',account:'account'});
 }
 function auditNavigation(){
   let missing=[];
@@ -31,7 +34,7 @@ function auditNavigation(){
   else console.info('Dynamic Tintz navigation audit: all permitted pages exist.');
   return missing;
 }
-async function enter(){let{data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();if(error)throw error;profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("userline").textContent=`${profile.full_name||profile.email} • ${profile.role}`;$("accountInfo").innerHTML=`<b>${esc(profile.full_name)}</b><br>${esc(profile.email)}<br><span class="pill">${profile.role}</span>`;renderNav();auditNavigation();setupEmployeeAdmin();if(owner()){$("calendarIntegrationCard")?.classList.remove("hidden");$("icloudCalendarCard")?.classList.remove("hidden");$("googleLsaCard")?.classList.remove("hidden");}let saved=localStorage.getItem(lastViewKey()),fallback=owner()?"owner":"employee";show(saved&&allowedView(saved)?saved:fallback)}
+async function enter(){let{data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();if(error)throw error;profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("userline").textContent=`${profile.full_name||profile.email} • ${profile.role}`;$("accountInfo").innerHTML=`<b>${esc(profile.full_name)}</b><br>${esc(profile.email)}<br><span class="pill">${profile.role}</span>`;renderNav();auditNavigation();setupEmployeeAdmin();if(owner()){$("calendarIntegrationCard")?.classList.remove("hidden");$("icloudCalendarCard")?.classList.remove("hidden");$("googleLsaCard")?.classList.remove("hidden");}let saved=localStorage.getItem(lastViewKey()),fallback=owner()?"owner":profile.role==='sales'?'sales_hq':"employee";show(saved&&allowedView(saved)?saved:fallback)}
 
 const VAPID_PUBLIC_KEY='BAVc1W5wH-ch_X7G_t2gwEzV5QQejck8Mc05JQj8ghLnx9pbD98QFoGB_M6DvtDXwDGruqXo33c2oLtmV8U-LoY';
 function base64UrlToUint8Array(value){
@@ -158,7 +161,7 @@ function navIcon(name){
     account:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>'
   };return icons[name]||icons.more
 }
-function moreViews(){return ['reports','inventory','followups','optimizer','contentstudio','shortcuts','team','account']}
+function moreViews(){return ['reports','inventory','followups','optimizer','contentstudio','shortcuts','team','sales_hq','account']}
 function openMoreMenu(){
   if(!owner())return show('account');
   $('moreMenu')?.classList.add('show');
@@ -167,12 +170,12 @@ function closeMoreMenu(){$('moreMenu')?.classList.remove('show')}
 function renderNav(){
   let t=owner()
     ?[['owner','home','Home'],['leads','leads','Leads'],['quotes','quotes','Quotes'],['operations','schedule','Schedule'],['more','more','More']]
-    :[['employee','home','Home'],['time','clock','Clock'],['account','account','Account']];
+    :(profile?.role==='sales'?[['sales_hq','home','Sales HQ'],['account','account','Account']]:[['employee','home','Home'],['time','clock','Clock'],['account','account','Account']]);
   $("nav").style.gridTemplateColumns=`repeat(${t.length},1fr)`;
   $("nav").innerHTML=t.map(x=>`<button data-v="${x[0]}"><b class="nav-icon">${navIcon(x[1])}</b><span>${x[2]}</span></button>`).join('');
   /* Navigation clicks are handled by delegated app-level routing. */
 }
-async function show(id){if(!$(id)||!allowedView(id))id=owner()?'owner':'employee';if(id!=='quotes'&&typeof closeQuickShot==='function')closeQuickShot();closeMoreMenu();localStorage.setItem(lastViewKey(),id);document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#nav button').forEach(b=>{let active=b.dataset.v===id||(b.dataset.v==='more'&&moreViews().includes(id));b.classList.toggle('active',active)});if(id==='owner'){dashboard();loadCleaningApprovals()}if(id==='leads')loadLeads();if(id==='reports')reporting.load();if(id==='followups')loadFollowups();if(id==='time')loadTime();if(id==='employee')loadEmployee();if(id==='team')loadTeam();if(id==='quotes'){loadQuotes();renderMeasures();setTimeout(()=>restoreQuoteDraftIfNeeded(),40)}if(id==='optimizer')loadRollOptimizer();if(id==='rollcalculator')renderRollCalculator();if(id==='inventory')loadInventory();if(id==='shortcuts')renderShortcuts();if(id==='operations')loadOperations();if(id==='contentstudio')loadContentStudioPage();if(id==='account'&&owner()){loadEmployeeAdmin();loadGoogleLsaStatus();loadCalendarStatus();loadIcloudCalendarStatus();syncPushNotificationUI()}}
+async function show(id){if(!$(id)||!allowedView(id))id=owner()?'owner':profile?.role==='sales'?'sales_hq':'employee';if(id!=='quotes'&&typeof closeQuickShot==='function')closeQuickShot();closeMoreMenu();localStorage.setItem(lastViewKey(),id);document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#nav button').forEach(b=>{let active=b.dataset.v===id||(b.dataset.v==='more'&&moreViews().includes(id));b.classList.toggle('active',active)});if(id==='owner'){dashboard();loadCleaningApprovals()}if(id==='leads')loadLeads();if(id==='reports')reporting.load();if(id==='sales_hq')salesHQ.load();if(id==='followups')loadFollowups();if(id==='time')loadTime();if(id==='employee')loadEmployee();if(id==='team')loadTeam();if(id==='quotes'){loadQuotes();renderMeasures();setTimeout(()=>restoreQuoteDraftIfNeeded(),40)}if(id==='optimizer')loadRollOptimizer();if(id==='rollcalculator')renderRollCalculator();if(id==='inventory')loadInventory();if(id==='shortcuts')renderShortcuts();if(id==='operations')loadOperations();if(id==='contentstudio')loadContentStudioPage();if(id==='account'&&owner()){loadEmployeeAdmin();loadGoogleLsaStatus();loadCalendarStatus();loadIcloudCalendarStatus();syncPushNotificationUI()}}
 function mondayWeekBounds(reference=new Date()){
   let d=new Date(reference);d.setHours(0,0,0,0);
   let day=d.getDay(),diff=day===0?-6:1-day;
@@ -4587,7 +4590,7 @@ function ensureEmployeeModal(){
     <label>Full Name<input id="employeeAdminName" autocomplete="off"></label>
     <label>Email<input id="employeeAdminEmail" type="email" autocomplete="off"></label>
     <label>Username<input id="employeeAdminUsername" autocomplete="off" placeholder="justin"></label>
-    <label>Role<select id="employeeAdminRole"><option value="installer">Installer</option><option value="office">Office</option><option value="manager">Manager</option><option value="owner">Owner</option></select></label>
+    <label>Role<select id="employeeAdminRole"><option value="installer">Installer</option><option value="office">Office</option><option value="sales">Sales Rep</option><option value="manager">Manager</option><option value="owner">Owner</option></select></label>
     <label id="employeePasswordLabel">Temporary Password<input id="employeeAdminPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
     <div class="actions"><button class="btn primary" id="saveEmployeeAdmin">Save Employee</button></div>
     <div id="employeeAdminModalMessage" class="muted" style="margin-top:10px"></div>

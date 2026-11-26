@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.18.0"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.18.0"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><link rel="stylesheet" href="sales-hq.css?v=7.23.0"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
 /* iOS scheduling modal: readable, touch-friendly single-column layout */
 @media (max-width: 620px) {
   #scheduleJobModal { padding: 8px !important; align-items: center; }
@@ -223,6 +223,7 @@
       <button data-go="optimizer"><span class="dt-side-icon">◎</span>Roll Optimizer</button>
       <button data-go="rollcalculator"><span class="dt-side-icon">▦</span>Film Calculator</button>
       <button data-go="reports"><span class="dt-side-icon">▥</span>Reports</button>
+      <button data-go="sales_hq"><span class="dt-side-icon">✦</span>Sales HQ</button>
     </nav>
     <div class="dt-home-side-bottom"><button data-go="account"><span class="dt-side-icon">⚙</span>Settings</button><span class="dt-home-side-foot">DYNAMIC TINTZ OS</span><small><i class="dt-home-dot"></i>Business workspace</small></div>
   </aside>
@@ -288,6 +289,7 @@
     <div class="dt-home-legacy-targets" aria-hidden="true"><span id="clocked"></span><span id="completedMonth"></span><span id="mission"></span><span id="pipelineSnapshot"></span></div>
   </div>
 </main>
+<main id="sales_hq" class="view" aria-label="Sales HQ"><div id="salesHqRoot"></div></main>
 <main id="employee" class="view"><div class="head"><h2>Installer Dashboard</h2><span class="pill">Installer</span></div><div id="employeeClock" class="card"></div><div class="card"><h3>Assigned Jobs</h3><div id="jobs" class="muted">No assigned jobs yet.</div></div></main>
 <main id="leads" class="view app-leads-screen">
   <div class="app-screen-title">
@@ -891,6 +893,7 @@
       <button data-more-go="inventory"><span>▱</span><b>Inventory</b><small>Film, rolls & scraps</small></button>
       <button data-more-go="followups"><span>↻</span><b>Follow-Ups</b><small>Due & upcoming</small></button>
       <button data-more-go="reports"><span>▥</span><b>Reports</b><small>Budget & profitability</small></button>
+      <button data-more-go="sales_hq"><span>✦</span><b>Sales HQ</b><small>Team leads & training</small></button>
       <button data-more-go="optimizer"><span>✂</span><b>Roll Optimizer</b><small>Cut plans & scraps</small></button>
       <button data-more-go="rollcalculator"><span>▤</span><b>Film Calculator</b><small>Roll area &amp; cut plans</small></button>
       <button data-more-go="contentstudio"><span>▣</span><b>Content Studio</b><small>Before & after posts</small></button><button data-more-go="shortcuts"><span>◌</span><b>Responses</b><small>Quick messages</small></button>
@@ -1018,4 +1021,4 @@
 <small class="muted">Choose either combined screen/track sets OR individual screens/tracks to avoid double billing.</small></div>
 <button id="sendCleaningOffer" class="btn primary wide">Email Both Options to Customer</button><div id="cleaningOfferMessage" class="muted" style="margin-top:8px"></div></div></div>
 <div id="cleaningGlobalAlert" style="display:none;position:fixed;right:12px;bottom:82px;z-index:1000;max-width:min(370px,calc(100vw - 24px));padding:12px 16px;background:#0d383a;color:#e9ffff;border:1px solid #45c8c2;border-radius:12px;box-shadow:0 10px 25px #0006;cursor:pointer" role="status"></div>
-<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.22.1-home-angi"></script></body></html>
+<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.23.0-sales-hq"></script></body></html>
