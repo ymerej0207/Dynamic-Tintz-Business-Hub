@@ -1,4 +1,4 @@
-/* Dynamic Tintz OS Sales HQ v7.24.0 — isolated module.
+/* Dynamic Tintz OS Sales HQ v7.24.1 — isolated module.
    Uses ONLY sales_hq_* tables, public.profiles owner read, and read-only lead picks for managers.
    No writes to existing leads, quotes, jobs, Square, inventory, or Reports.
 */
@@ -55,7 +55,7 @@ export function initSalesHQ({sb,notify,getUser,getProfile}){
   function root(){return `<div class="sh-shell">
     <aside class="sh-sidebar"><div class="sh-brand"><img src="dynamic-tintz-mark.png" alt="Dynamic Tintz"><div><b>DYNAMIC TINTZ</b><small>SALES HQ</small></div></div><div class="sh-side-label">SALES OPERATIONS</div><nav class="sh-navigation">${navigation()}</nav><div class="sh-side-foot">SALES HQ · ${manager()?'MANAGEMENT':'REP WORKSPACE'}<small>Knowledge • Leads • Earnings</small></div></aside>
     <div class="sh-main"><header class="sh-top"><div><span class="sh-eyebrow">DYNAMIC TINTZ / SALES HQ</span><h2>${manager()?'Sales Operations Center':'My Sales Command Center'}</h2><p>${hello()}, ${esc(displayName(getProfile()).split(' ')[0])}. ${manager()?'Lead the team. Grow the culture.':'Your pipeline. Your progress. Your potential.'}</p></div><button type="button" class="sh-outline" data-sh-action="refresh">↻ Refresh</button></header>
-      <div class="sh-mobile-tabs">${navigation()}</div>
+      <nav class="sh-mobile-tabs ${manager()?'sh-tabs-manager':'sh-tabs-rep'}" aria-label="Sales HQ sections">${navigation()}</nav>
       <div id="shMessage" class="sh-alert" role="status" aria-live="polite"></div>
       <div id="shContent">${section()}</div>
     </div></div>`}

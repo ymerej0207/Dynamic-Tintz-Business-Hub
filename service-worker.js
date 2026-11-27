@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.24.0-elite-sales-hq`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.24.1-mobile-sales-hq`; 
 
 const APP_SHELL = [
   "./",
