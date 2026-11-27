@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.23.1-sales-hq-ui`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.24.0-elite-sales-hq`; 
 
 const APP_SHELL = [
   "./",
@@ -20,6 +20,11 @@ const APP_SHELL = [
   "./sales-hq.js",
   "./sales-hq.css",
   "./sales-hq-cancun.jpg",
+  "./sales-hq-film-05.jpg",
+  "./sales-hq-film-15.jpg",
+  "./sales-hq-film-25.jpg",
+  "./sales-hq-film-35.jpg",
+  "./sales-hq-film-45.jpg",
   "./manifest.webmanifest",
   "./logo.png",
 ];
