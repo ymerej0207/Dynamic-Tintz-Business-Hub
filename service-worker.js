@@ -1,10 +1,10 @@
 /*
  * Dynamic Tintz OS service worker
- * Release: 7.24.2-sales-hq-mobile-nav
+ * Release: 7.24.3-employee-admin-diagnostics
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.24.2-mobile-sales-hq-nav`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.24.3-employee-admin`; 
 
 const APP_SHELL = [
   "./",

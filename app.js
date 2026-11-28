@@ -4544,10 +4544,24 @@ function setupEmployeeAdmin(){
   $('addEmployeeAccount').onclick=()=>openEmployeeEditor();
 }
 async function callUserAdmin(action,payload={}){
-  let{data,error}=await sb.functions.invoke('manage-users',{body:{action,...payload}});
-  if(error)throw error;
-  if(data?.error)throw new Error(data.error);
-  return data;
+  // Keep the existing manage-users API contract. The server may return a useful
+  // error JSON response with non-2xx statuses; Supabase's default message hides it.
+  const {data,error}=await sb.functions.invoke('manage-users',{body:{action,...payload}});
+  if(error){
+    const detail=String(await functionErrorDetail(error,'Employee management request failed')||'').trim();
+    const status=Number(error?.context?.status)||0;
+    const generic=/^Edge Function returned a non-2xx status code$/i.test(detail);
+    let message=generic?'Employee management request was rejected by the server.':detail;
+    if(status&&!message.includes(`HTTP ${status}`))message+=` (HTTP ${status})`;
+    if(generic)message+=' Check Supabase → Edge Functions → manage-users → Logs for the server-side reason.';
+    throw new Error(message||'Employee management request failed.');
+  }
+  if(data?.error||data?.ok===false){
+    const reason=data?.error;
+    const detail=typeof reason==='string'?reason:reason?.message||data?.message||'Employee management request was not successful.';
+    throw new Error(String(detail));
+  }
+  return data||{};
 }
 async function loadEmployeeAdmin(){
   if(!owner()||!$('employeeAdminList'))return;
@@ -4614,17 +4628,42 @@ function openEmployeeEditor(user=null){
   $('employeeAdminModal').classList.add('show');
 }
 async function saveEmployeeAdmin(){
-  let id=$('employeeAdminId').value,name=$('employeeAdminName').value.trim(),email=$('employeeAdminEmail').value.trim(),username=$('employeeAdminUsername').value.trim().toLowerCase(),role=$('employeeAdminRole').value,password=$('employeeAdminPassword').value;
-  if(!name||!email||!username)return $('employeeAdminModalMessage').textContent='Name, email, and username are required.';
-  if(!id&&password.length<8)return $('employeeAdminModalMessage').textContent='Temporary password must be at least 8 characters.';
-  $('employeeAdminModalMessage').textContent='Saving…';
+  const button=$('saveEmployeeAdmin');
+  if(button.disabled)return; // Prevent double-submitting an Auth user creation.
+  const id=$('employeeAdminId').value;
+  const name=$('employeeAdminName').value.trim();
+  const email=$('employeeAdminEmail').value.trim();
+  const username=$('employeeAdminUsername').value.trim().toLowerCase();
+  const role=$('employeeAdminRole').value;
+  const password=$('employeeAdminPassword').value;
+  const message=$('employeeAdminModalMessage');
+  if(!name||!email||!username){message.textContent='Name, email, and username are required.';return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message.textContent='Enter a valid employee email address.';return}
+  if(!id&&password.length<8){message.textContent='Temporary password must be at least 8 characters.';return}
+  button.disabled=true;
+  button.textContent=id?'Saving…':'Creating account…';
+  message.textContent=id?'Updating employee…':'Creating employee account…';
   try{
     if(id)await callUserAdmin('update_profile',{user_id:id,full_name:name,username,role});
     else await callUserAdmin('create',{full_name:name,email,username,role,password});
     $('employeeAdminModal').classList.remove('show');
     toast(id?'Employee updated.':'Employee account created.');
     await loadEmployeeAdmin();
-  }catch(e){$('employeeAdminModalMessage').textContent=e.message}
+  }catch(e){
+    message.textContent=e?.message||'Employee creation failed. Check the manage-users function logs.';
+    // A server error can occur *after* Auth created an account. Refresh the list
+    // before suggesting another attempt so an existing record is not duplicated.
+    if(!id){
+      try{
+        await loadEmployeeAdmin();
+        const found=(window._adminUsers||[]).find(u=>(u.email||'').toLowerCase()===email.toLowerCase());
+        if(found)message.textContent+=' This email already appears in Employee Access. Close this dialog and use Manage instead of creating it again.';
+      }catch{}
+    }
+  }finally{
+    button.disabled=false;
+    button.textContent='Save Employee';
+  }
 }
 async function setEmployeePassword(userId){
   let user=window._adminUsers?.find(u=>u.id===userId);
