@@ -1,10 +1,10 @@
 /*
  * Dynamic Tintz OS service worker
- * Release: 7.11.4-quickshot-quote
+ * Release: 7.24.2-sales-hq-mobile-nav
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.24.1-mobile-sales-hq`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.24.2-mobile-sales-hq-nav`; 
 
 const APP_SHELL = [
   "./",
@@ -95,6 +95,9 @@ function isNetworkFirstAsset(request, url) {
       url.pathname.endsWith("/index.html") ||
       url.pathname.endsWith("/app.js") ||
       url.pathname.endsWith("/styles.css") ||
+      // Sales HQ must not remain stuck on stale iOS PWA tab styles.
+      url.pathname.endsWith("/sales-hq.css") ||
+      url.pathname.endsWith("/sales-hq.js") ||
       url.pathname.endsWith("/manifest.webmanifest")
     )
   );
