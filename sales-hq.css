@@ -412,3 +412,33 @@
   #sales_hq .sh-quiz-option > span{font-size:13px;line-height:1.5;}
   #sales_hq .sh-quiz-question legend{max-width:100%;font-size:13px;line-height:1.5;}
 }
+
+/* v7.25.0: rep preview, onboarding, follow-up accountability and reporting */
+#sales_hq .sh-owner-preview{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:14px 0;padding:13px 18px;border:1px solid #257983;
+  border-radius:14px;background:linear-gradient(135deg,#07343a,#082027);
+}
+#sales_hq .sh-owner-preview label{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:750;color:#c8f6f5}
+#sales_hq .sh-owner-preview select{min-width:200px;max-width:100%;width:auto;min-height:42px;border:1px solid #3f9ba2;border-radius:10px;background:#051c23;color:#e9ffff;padding:8px 12px}
+#sales_hq .sh-owner-preview small{font-size:12px;color:#a1d0d1;line-height:1.5;max-width:350px}
+#sales_hq .sh-preview-notice{margin:10px 0 16px;border-left:4px solid #34d5d0;background:#0b3038;color:#ccfcf5;padding:12px 15px;border-radius:9px;font-size:13px;line-height:1.5}
+#sales_hq .sh-preview-notice~#shContent form :disabled,#sales_hq #shContent form :disabled{cursor:not-allowed;opacity:.65}
+#sales_hq .sh-task{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:16px 0;border-bottom:1px solid #1d444d}
+#sales_hq .sh-task:last-child{border-bottom:0}
+#sales_hq .sh-task>div{min-width:0;flex:1}
+#sales_hq .sh-task h4{margin:3px 0 5px;overflow-wrap:anywhere;font-size:15px;color:#eefbfb}
+#sales_hq .sh-task p{margin:0;color:#a4c4c8;line-height:1.55;font-size:13px;overflow-wrap:anywhere}
+#sales_hq .sh-task>.sh-solid{flex:0 0 auto;min-height:42px}
+#sales_hq .sh-task-index{flex:0 0 36px;display:grid;place-items:center;width:36px;height:36px;border:1px solid #3e9ea7;border-radius:9px;color:#37ded5;font-weight:800}
+#sales_hq .sh-task .sh-eyebrow{font-size:10px;letter-spacing:.12em}
+#sales_hq .sh-table td small{display:block;line-height:1.5;margin-top:4px;white-space:normal}
+@media(max-width:650px){
+  #sales_hq .sh-owner-preview{align-items:stretch;flex-direction:column;padding:12px}
+  #sales_hq .sh-owner-preview label{align-items:stretch;flex-direction:column;gap:7px}
+  #sales_hq .sh-owner-preview select{width:100%;min-width:0}
+  #sales_hq .sh-task{flex-wrap:wrap;align-items:flex-start}
+  #sales_hq .sh-task>.sh-solid{width:100%;justify-content:center}
+  #sales_hq .sh-task-index{width:31px;height:31px;flex-basis:31px}
+  #sales_hq .sh-top{overflow-wrap:anywhere}
+}

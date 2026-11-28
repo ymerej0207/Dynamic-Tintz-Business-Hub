@@ -1,10 +1,10 @@
 /*
  * Dynamic Tintz OS service worker
- * Release: 7.24.5-academy-quiz-radio-layout
+ * Release: 7.25.0-sales-operations
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.24.5-academy-quiz`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.25.0-sales-operations`; 
 
 const APP_SHELL = [
   "./",
