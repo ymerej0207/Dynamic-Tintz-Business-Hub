@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.18.0"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><link rel="stylesheet" href="sales-hq.css?v=7.25.1-owner-nav"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.25.2-auto-referrals"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><link rel="stylesheet" href="sales-hq.css?v=7.25.1-owner-nav"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
 /* iOS scheduling modal: readable, touch-friendly single-column layout */
 @media (max-width: 620px) {
   #scheduleJobModal { padding: 8px !important; align-items: center; }
@@ -217,6 +217,7 @@
     <nav class="dt-home-side-nav" aria-label="Business modules">
       <button class="is-current" data-go="owner"><span class="dt-side-icon">⌂</span>Home</button>
       <button data-go="leads"><span class="dt-side-icon">♙</span>Leads</button>
+      <button data-go="auto_referral"><span class="dt-side-icon">↗</span>Auto Referrals</button>
       <button data-go="quotes"><span class="dt-side-icon">▤</span>Quotes</button>
       <button data-go="operations"><span class="dt-side-icon">▣</span>Schedule &amp; Jobs</button>
       <button data-go="inventory"><span class="dt-side-icon">⬡</span>Inventory</button>
@@ -289,12 +290,48 @@
     <div class="dt-home-legacy-targets" aria-hidden="true"><span id="clocked"></span><span id="completedMonth"></span><span id="mission"></span><span id="pipelineSnapshot"></span></div>
   </div>
 </main>
+<main id="auto_referral" class="view auto-referral-screen" aria-label="Automotive tint referrals to Kevin">
+  <header class="auto-referral-header">
+    <div><span class="eyebrow">AUTOMOTIVE PARTNER HANDOFF</span><h2>Auto Referrals</h2><p>Get the details from the caller. Generate a ready-to-send message for Kevin.</p></div>
+    <span class="auto-referral-tag">KEVIN</span>
+  </header>
+  <div class="auto-referral-layout">
+    <section class="auto-referral-card" aria-labelledby="autoReferralFormTitle">
+      <div class="auto-referral-section-heading"><span class="auto-referral-step">01</span><div><h3 id="autoReferralFormTitle">Customer &amp; vehicle</h3><p>Enter only what Kevin needs to schedule the job.</p></div></div>
+      <form id="autoReferralForm" autocomplete="off" novalidate>
+        <div class="auto-referral-fields">
+          <div class="field auto-referral-span"><label for="arCustomer">Customer full name *</label><input id="arCustomer" name="arCustomer" placeholder="First and last name" maxlength="100" required autocomplete="off"></div>
+          <div class="field auto-referral-span"><label for="arPhone">Best callback number *</label><input id="arPhone" name="arPhone" type="tel" inputmode="tel" maxlength="40" placeholder="(555) 555-0123" required autocomplete="off"></div>
+          <div class="field"><label for="arYear">Vehicle year *</label><input id="arYear" name="arYear" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2023" required autocomplete="off"></div>
+          <div class="field"><label for="arMake">Make *</label><input id="arMake" name="arMake" placeholder="Toyota" maxlength="60" required autocomplete="off"></div>
+          <div class="field auto-referral-span"><label for="arModel">Model *</label><input id="arModel" name="arModel" placeholder="Camry" maxlength="80" required autocomplete="off"></div>
+        </div>
+        <div class="auto-referral-section-heading auto-referral-subsection"><span class="auto-referral-step">02</span><div><h3>Requested tint &amp; quote</h3><p>Enter the amount you actually provided. Prices are not calculated automatically yet.</p></div></div>
+        <div class="auto-referral-fields">
+          <div class="field"><label for="arFilm">Film choice *</label><select id="arFilm" name="arFilm" required><option value="">Choose film type</option><option value="Standard">Standard film</option><option value="Ceramic">Ceramic film</option></select></div>
+          <div class="field"><label for="arPrice">Price given ($) *</label><input id="arPrice" name="arPrice" type="number" inputmode="decimal" min="0.01" max="999999" step="0.01" placeholder="350.00" required autocomplete="off"></div>
+          <div class="field auto-referral-span"><label for="arWindows">Windows / coverage requested *</label><input id="arWindows" name="arWindows" maxlength="180" placeholder="e.g., Full vehicle, front two, windshield" required autocomplete="off"></div>
+          <div class="field auto-referral-span"><label for="arNotes">Additional details (optional)</label><textarea id="arNotes" name="arNotes" rows="2" maxlength="550" placeholder="Special requests, availability, questions..." autocomplete="off"></textarea></div>
+        </div>
+        <div class="auto-referral-privacy"><span aria-hidden="true">✓</span><p><strong>Nothing is saved.</strong> This tool does not create a lead, quote or customer record. Details remain in the form until you clear them or close the app.</p></div>
+        <div class="auto-referral-form-actions"><button type="button" id="arClear" class="btn">Clear / New Referral</button></div>
+      </form>
+    </section>
+    <section class="auto-referral-card auto-referral-result" aria-labelledby="autoReferralOutputTitle">
+      <div class="auto-referral-section-heading"><span class="auto-referral-step">03</span><div><h3 id="autoReferralOutputTitle">Message to Kevin</h3><p>Updates as you enter the details.</p></div></div>
+      <div id="arStatus" class="auto-referral-status" role="status" aria-live="polite">Fill out the required fields to generate the handoff.</div>
+      <div class="field"><label for="arMessage">Ready-to-send message</label><textarea id="arMessage" readonly rows="12" placeholder="Your message to Kevin will appear here..."></textarea></div>
+      <div class="auto-referral-send-actions"><button type="button" class="btn primary" id="arCopy" disabled>Copy Message</button><button type="button" class="btn" id="arShare" disabled>Share / Text Kevin</button></div>
+      <p class="auto-referral-disclaimer">Sharing opens your device's share options. No message is sent automatically, and Kevin's contact information is not stored.</p>
+    </section>
+  </div>
+</main>
 <main id="sales_hq" class="view" aria-label="Sales HQ"><div id="salesHqRoot"></div></main>
 <main id="employee" class="view"><div class="head"><h2>Installer Dashboard</h2><span class="pill">Installer</span></div><div id="employeeClock" class="card"></div><div class="card"><h3>Assigned Jobs</h3><div id="jobs" class="muted">No assigned jobs yet.</div></div></main>
 <main id="leads" class="view app-leads-screen">
   <div class="app-screen-title">
     <div><span class="eyebrow">INCOMING OPPORTUNITIES</span><h2>Leads</h2></div>
-    <button id="addLead" class="app-round-action" aria-label="Add Angi lead">+</button>
+    <div class="auto-referral-leads-actions"><button type="button" class="btn" data-go="auto_referral">↗ Refer to Kevin</button><button id="addLead" class="app-round-action" aria-label="Add Angi lead">+</button></div>
   </div>
 
 
@@ -892,6 +929,7 @@
     <div class="more-menu-grid">
       <button data-more-go="inventory"><span>▱</span><b>Inventory</b><small>Film, rolls & scraps</small></button>
       <button data-more-go="followups"><span>↻</span><b>Follow-Ups</b><small>Due & upcoming</small></button>
+      <button data-more-go="auto_referral"><span>↗</span><b>Auto Referrals</b><small>Send details to Kevin</small></button>
       <button data-more-go="reports"><span>▥</span><b>Reports</b><small>Budget & profitability</small></button>
       <button data-more-go="sales_hq"><span>✦</span><b>Sales HQ</b><small>Team leads & training</small></button>
       <button data-more-go="optimizer"><span>✂</span><b>Roll Optimizer</b><small>Cut plans & scraps</small></button>
@@ -1021,4 +1059,4 @@
 <small class="muted">Choose either combined screen/track sets OR individual screens/tracks to avoid double billing.</small></div>
 <button id="sendCleaningOffer" class="btn primary wide">Email Both Options to Customer</button><div id="cleaningOfferMessage" class="muted" style="margin-top:8px"></div></div></div>
 <div id="cleaningGlobalAlert" style="display:none;position:fixed;right:12px;bottom:82px;z-index:1000;max-width:min(370px,calc(100vw - 24px));padding:12px 16px;background:#0d383a;color:#e9ffff;border:1px solid #45c8c2;border-radius:12px;box-shadow:0 10px 25px #0006;cursor:pointer" role="status"></div>
-<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.24.3-employee-admin"></script></body></html>
+<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.25.2-auto-referrals"></script></body></html>

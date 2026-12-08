@@ -12,14 +12,14 @@ async function login(){$("message").textContent="Signing in…";let{error}=await
 async function reset(){let e=$("email").value.trim();if(!e)return $("message").textContent="Enter your email first.";let{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href});$("message").textContent=error?error.message:"Password reset sent."}
 function lastViewKey(){return `dt.lastView.${session?.user?.id||"guest"}`}
 function allowedView(id){
-  const ownerViews=['owner','leads','reports','followups','quotes','optimizer','rollcalculator','inventory','operations','contentstudio','shortcuts','team','account','sales_hq'];
+  const ownerViews=['owner','leads','auto_referral','reports','followups','quotes','optimizer','rollcalculator','inventory','operations','contentstudio','shortcuts','team','account','sales_hq'];
   const employeeViews=['employee','time','account'];
   if(profile?.role==='sales')return ['sales_hq','account'].includes(id)&&!!$(id);
   return (owner()?ownerViews:employeeViews).includes(id)&&!!$(id);
 }
 function navigationViewMap(){
   return owner()
-    ?{owner:'dashboard',sales_hq:'salesHQ.load',leads:'loadLeads',reports:'reporting.load',followups:'loadFollowups',quotes:'loadQuotes',optimizer:'loadRollOptimizer',rollcalculator:'renderRollCalculator',inventory:'loadInventory',operations:'loadOperations',contentstudio:'loadContentStudioPage',shortcuts:'renderShortcuts',team:'loadTeam',account:'account'}
+    ?{owner:'dashboard',sales_hq:'salesHQ.load',leads:'loadLeads',auto_referral:'autoReferralUpdate',reports:'reporting.load',followups:'loadFollowups',quotes:'loadQuotes',optimizer:'loadRollOptimizer',rollcalculator:'renderRollCalculator',inventory:'loadInventory',operations:'loadOperations',contentstudio:'loadContentStudioPage',shortcuts:'renderShortcuts',team:'loadTeam',account:'account'}
     :(profile?.role==='sales'?{sales_hq:'salesHQ.load',account:'account'}:{employee:'loadEmployee',time:'loadTime',account:'account'});
 }
 function auditNavigation(){
@@ -161,7 +161,7 @@ function navIcon(name){
     account:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>'
   };return icons[name]||icons.more
 }
-function moreViews(){return ['reports','inventory','followups','optimizer','contentstudio','shortcuts','team','sales_hq','account']}
+function moreViews(){return ['reports','inventory','followups','optimizer','contentstudio','shortcuts','team','sales_hq','auto_referral','account']}
 function openMoreMenu(){
   if(!owner())return show('account');
   $('moreMenu')?.classList.add('show');
@@ -175,7 +175,81 @@ function renderNav(){
   $("nav").innerHTML=t.map(x=>`<button data-v="${x[0]}"><b class="nav-icon">${navIcon(x[1])}</b><span>${x[2]}</span></button>`).join('');
   /* Navigation clicks are handled by delegated app-level routing. */
 }
-async function show(id){if(!$(id)||!allowedView(id))id=owner()?'owner':profile?.role==='sales'?'sales_hq':'employee';if(id!=='quotes'&&typeof closeQuickShot==='function')closeQuickShot();closeMoreMenu();localStorage.setItem(lastViewKey(),id);document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#nav button').forEach(b=>{let active=b.dataset.v===id||(b.dataset.v==='more'&&moreViews().includes(id));b.classList.toggle('active',active)});if(id==='owner'){dashboard();loadCleaningApprovals()}if(id==='leads')loadLeads();if(id==='reports')reporting.load();if(id==='sales_hq')salesHQ.load();if(id==='followups')loadFollowups();if(id==='time')loadTime();if(id==='employee')loadEmployee();if(id==='team')loadTeam();if(id==='quotes'){loadQuotes();renderMeasures();setTimeout(()=>restoreQuoteDraftIfNeeded(),40)}if(id==='optimizer')loadRollOptimizer();if(id==='rollcalculator')renderRollCalculator();if(id==='inventory')loadInventory();if(id==='shortcuts')renderShortcuts();if(id==='operations')loadOperations();if(id==='contentstudio')loadContentStudioPage();if(id==='account'&&owner()){loadEmployeeAdmin();loadGoogleLsaStatus();loadCalendarStatus();loadIcloudCalendarStatus();syncPushNotificationUI()}}
+// Automotive referral handoff: deliberately ephemeral. No database, localStorage or autosave calls.
+function autoReferralRead(){
+  const val=id=>String($(id)?.value||'').trim();
+  return {
+    name:val('arCustomer'),phone:val('arPhone'),year:val('arYear'),make:val('arMake'),
+    model:val('arModel'),film:val('arFilm'),windows:val('arWindows'),
+    price:val('arPrice'),notes:val('arNotes')
+  };
+}
+function autoReferralMessage(data){
+  const price=Number(data.price);
+  const vehicle=[data.year,data.make,data.model].join(' ');
+  const lines=[
+    'Hey Kevin, I have another automotive tint referral for you.',
+    '',
+    `Customer: ${data.name}`,
+    `Phone: ${data.phone}`,
+    `Vehicle: ${vehicle}`,
+    `Film requested: ${data.film}`,
+    `Windows requested: ${data.windows}`,
+    `Price quoted: $${price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`
+  ];
+  if(data.notes)lines.push(`Additional details: ${data.notes}`);
+  lines.push('','Can you reach out to them directly to get them scheduled? Thanks, Jeremy.');
+  return lines.join('\n');
+}
+function autoReferralUpdate(){
+  if(!$('autoReferralForm'))return;
+  const d=autoReferralRead(),missing=[];
+  if(!d.name)missing.push('name');
+  if(!d.phone)missing.push('phone number');
+  if(!/^\d{4}$/.test(d.year)||Number(d.year)<1900||Number(d.year)>new Date().getFullYear()+2)missing.push('valid vehicle year');
+  if(!d.make)missing.push('make');
+  if(!d.model)missing.push('model');
+  if(!d.film)missing.push('film choice');
+  if(!d.windows)missing.push('requested windows');
+  if(!d.price||!Number.isFinite(Number(d.price))||Number(d.price)<=0||Number(d.price)>999999)missing.push('valid quoted price');
+  const good=missing.length===0;
+  $('arMessage').value=good?autoReferralMessage(d):'';
+  $('arCopy').disabled=!good;
+  $('arShare').disabled=!good;
+  $('arStatus').textContent=good?'Ready. Copy the message or open the share sheet.':`Missing: ${missing.join(', ')}.`;
+  $('arStatus').classList.toggle('ready',good);
+}
+async function autoReferralCopy(){
+  autoReferralUpdate();
+  const msg=$('arMessage')?.value;
+  if(!msg)return toast('Finish the required fields first.');
+  try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(msg);
+    else{
+      const target=$('arMessage');target.focus();target.select();
+      if(!document.execCommand('copy'))throw new Error('Copy not available');
+      target.setSelectionRange(0,0);
+    }
+    toast('Message copied for Kevin.');
+  }catch(e){
+    $('arStatus').textContent='Copy blocked by this browser. Select the message above to copy it manually.';
+    $('arMessage')?.select();
+  }
+}
+async function autoReferralShare(){
+  autoReferralUpdate();
+  const text=$('arMessage')?.value;
+  if(!text)return toast('Finish the required fields first.');
+  if(!navigator.share)return autoReferralCopy();
+  try{await navigator.share({text});}
+  catch(e){if(e?.name!=='AbortError')toast('Share unavailable. Try Copy Message instead.');}
+}
+function autoReferralClear(){
+  $('autoReferralForm')?.reset();
+  autoReferralUpdate();
+  $('arCustomer')?.focus({preventScroll:true});
+}
+async function show(id){if(!$(id)||!allowedView(id))id=owner()?'owner':profile?.role==='sales'?'sales_hq':'employee';if(id!=='quotes'&&typeof closeQuickShot==='function')closeQuickShot();closeMoreMenu();localStorage.setItem(lastViewKey(),id);document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#nav button').forEach(b=>{let active=b.dataset.v===id||(b.dataset.v==='more'&&moreViews().includes(id));b.classList.toggle('active',active)});if(id==='owner'){dashboard();loadCleaningApprovals()}if(id==='leads')loadLeads();if(id==='auto_referral'){autoReferralUpdate();window.scrollTo(0,0)}if(id==='reports')reporting.load();if(id==='sales_hq')salesHQ.load();if(id==='followups')loadFollowups();if(id==='time')loadTime();if(id==='employee')loadEmployee();if(id==='team')loadTeam();if(id==='quotes'){loadQuotes();renderMeasures();setTimeout(()=>restoreQuoteDraftIfNeeded(),40)}if(id==='optimizer')loadRollOptimizer();if(id==='rollcalculator')renderRollCalculator();if(id==='inventory')loadInventory();if(id==='shortcuts')renderShortcuts();if(id==='operations')loadOperations();if(id==='contentstudio')loadContentStudioPage();if(id==='account'&&owner()){loadEmployeeAdmin();loadGoogleLsaStatus();loadCalendarStatus();loadIcloudCalendarStatus();syncPushNotificationUI()}}
 function mondayWeekBounds(reference=new Date()){
   let d=new Date(reference);d.setHours(0,0,0,0);
   let day=d.getDay(),diff=day===0?-6:1-day;
@@ -5423,7 +5497,7 @@ document.getElementById('quotes')?.addEventListener('change',e=>{if(e.target.clo
 setInterval(()=>{if($('quotes')?.classList.contains('active')&&!quoteAutosaveMuted)saveQuoteDraftLocal()},10000);
 bind('addQuoteAddon','onclick',addQuoteAddon);bind('quoteBackToTop','onclick',scrollToCurrentQuoteTop);bind('saveQuote','onclick',saveCloudQuote);bind('quoteSaveDockButton','onclick',saveCloudQuote);bind('copyQuote','onclick',()=>navigator.clipboard.writeText(currentQuoteText()).then(()=>toast('Quote copied')));bind('emailQuote','onclick',()=>location.href=`mailto:${encodeURIComponent($('qEmail').value)}?subject=${encodeURIComponent('Your Window Film Proposal — '+($('qProject').value||$('qFirst').value))}&body=${encodeURIComponent(currentQuoteText())}`);bind('clearQuote','onclick',()=>clearQuoteForm(true));bind('qMiles','oninput',()=>{quoteMilesManual=true;setMileageAutoStatus('Manual mileage');calculateQuote()});bind('qAddress','oninput',scheduleQuoteMileageAutofill);bind('qAddress','onblur',()=>autoFillQuoteMiles($('qAddress').value));bind('addShortcut','onclick',()=>openShortcut());bind('saveShortcut','onclick',saveShortcut);bind('shortcutSearch','oninput',renderShortcuts);bind('shortcutCategoryFilter','onchange',renderShortcuts);bind('refreshShortcuts','onclick',refreshBuiltInShortcuts);
 bindOwnerCommandCenter();
-document.querySelectorAll('[data-homequick="quote"]').forEach(b=>b.onclick=()=>{clearQuoteForm(false);show('quotes');$('quoteBuilderPanel')?.setAttribute('open','');setTimeout(()=>$('qFirst')?.focus(),80)});document.querySelectorAll('[data-homequick="lead"]').forEach(b=>b.onclick=()=>openNewLeadQuote('Organic'));bind('saveOrganicLeadBtn','onclick',saveOrganicLead);bind('leadSearch','oninput',renderLeadResults);bind('leadStatusFilter','onchange',renderLeadResults);bind('openAngiCreditReport','onclick',openAngiCreditReport);bind('angiCycleSelect','onchange',()=>{});document.querySelectorAll('[data-leadquick]').forEach(b=>b.onclick=()=>{let f=$('leadStatusFilter');if(!f)return;let v=b.dataset.leadquick;if(v==='attention'){if(![...f.options].some(o=>o.value==='attention'))f.add(new Option('Needs Attention','attention'),1);f.value='attention'}else f.value=v;renderLeadResults()});bind('quoteSearch','oninput',resetQuoteVisibleLimit);bind('quoteStatusFilter','onchange',resetQuoteVisibleLimit);bind('loadMoreQuotes','onclick',()=>{quoteVisibleLimit+=5;renderQuoteResults()});bind('operationView','onchange',async()=>{
+document.querySelectorAll('[data-homequick="quote"]').forEach(b=>b.onclick=()=>{clearQuoteForm(false);show('quotes');$('quoteBuilderPanel')?.setAttribute('open','');setTimeout(()=>$('qFirst')?.focus(),80)});document.querySelectorAll('[data-homequick="lead"]').forEach(b=>b.onclick=()=>openNewLeadQuote('Organic'));bind('saveOrganicLeadBtn','onclick',saveOrganicLead);$('autoReferralForm')?.addEventListener('input',autoReferralUpdate);$('autoReferralForm')?.addEventListener('change',autoReferralUpdate);$('autoReferralForm')?.addEventListener('submit',e=>e.preventDefault());bind('arCopy','onclick',autoReferralCopy);bind('arShare','onclick',autoReferralShare);bind('arClear','onclick',autoReferralClear);bind('leadSearch','oninput',renderLeadResults);bind('leadStatusFilter','onchange',renderLeadResults);bind('openAngiCreditReport','onclick',openAngiCreditReport);bind('angiCycleSelect','onchange',()=>{});document.querySelectorAll('[data-leadquick]').forEach(b=>b.onclick=()=>{let f=$('leadStatusFilter');if(!f)return;let v=b.dataset.leadquick;if(v==='attention'){if(![...f.options].some(o=>o.value==='attention'))f.add(new Option('Needs Attention','attention'),1);f.value='attention'}else f.value=v;renderLeadResults()});bind('quoteSearch','oninput',resetQuoteVisibleLimit);bind('quoteStatusFilter','onchange',resetQuoteVisibleLimit);bind('loadMoreQuotes','onclick',()=>{quoteVisibleLimit+=5;renderQuoteResults()});bind('operationView','onchange',async()=>{
   operationsSelectedDate=null;
   if($('operationView').value==='all'){
     if($('operationStatus'))$('operationStatus').value='';
@@ -5466,7 +5540,7 @@ bind('contentOpenStandalone','onclick',openStandaloneContentStudio);bind('conten
     show(goButton.dataset.go);
   }
 });
-bind('angiCreditReasonSave','onclick',saveAngiCreditReason);bind('angiCreditReasonCancel','onclick',closeAngiCreditReason);bind('angiCreditReasonClose','onclick',closeAngiCreditReason);bind('login','onclick',login);bind('reset','onclick',reset);bind('logout','onclick',()=>sb.auth.signOut());bind('addLead','onclick',openNewServiceQuote);bind('newTintQuoteChoice','onclick',startNewTintQuote);bind('newCleaningQuoteChoice','onclick',startNewCleaningQuote);bind('saveLead','onclick',saveLead);bind('saveActivity','onclick',saveActivity);document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close)?.classList.remove('show'));sb.auth.onAuthStateChange(async(_,s)=>{session=s;if(s){try{await enter()}catch(e){$('message').textContent=e.message}}else{$('app').classList.add('hidden');$('auth').classList.remove('hidden')}});session=(await sb.auth.getSession()).data.session;if(session){try{await enter()}catch(e){$('message').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js');
+bind('angiCreditReasonSave','onclick',saveAngiCreditReason);bind('angiCreditReasonCancel','onclick',closeAngiCreditReason);bind('angiCreditReasonClose','onclick',closeAngiCreditReason);bind('login','onclick',login);bind('reset','onclick',reset);bind('logout','onclick',()=>sb.auth.signOut());bind('addLead','onclick',openNewServiceQuote);bind('newTintQuoteChoice','onclick',startNewTintQuote);bind('newCleaningQuoteChoice','onclick',startNewCleaningQuote);bind('saveLead','onclick',saveLead);bind('saveActivity','onclick',saveActivity);document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close)?.classList.remove('show'));sb.auth.onAuthStateChange(async(_,s)=>{session=s;if(s){try{await enter()}catch(e){$('message').textContent=e.message}}else{$('autoReferralForm')?.reset();autoReferralUpdate();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}});session=(await sb.auth.getSession()).data.session;if(session){try{await enter()}catch(e){$('message').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js');
 
 function routePushTarget(target){
   let raw=typeof target==='string'?target:(target?.url||'./'),

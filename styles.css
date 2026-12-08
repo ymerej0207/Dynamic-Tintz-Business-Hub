@@ -1985,3 +1985,42 @@ button.app-kpi-card{cursor:pointer}
 }
 @media(max-width:380px){.film-quick-head{flex-direction:column}.film-quick-head .pill{align-self:flex-start}}
 
+
+/* v7.25.2 - Automotive referral handoff, isolated from the architectural-film quote flow. */
+.auto-referral-screen{max-width:1200px;margin:0 auto;padding:14px 2px 80px!important}
+.auto-referral-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:4px 0 21px}
+.auto-referral-header .eyebrow{color:#41d5d3;font-size:11px;font-weight:800;letter-spacing:.15em}
+.auto-referral-header h2{font-size:clamp(25px,3vw,36px);line-height:1.12;margin:7px 0 9px;letter-spacing:-.035em;color:#f5ffff}
+.auto-referral-header p{margin:0;color:#a9c7cb;line-height:1.55;font-size:14px}
+.auto-referral-tag{padding:9px 15px;border:1px solid #21646a;border-radius:99px;color:#62eeed;font-weight:900;letter-spacing:.1em;font-size:11px;background:#0b3237;flex:0 0 auto}
+.auto-referral-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+.auto-referral-card{min-width:0;border:1px solid #28535b;border-radius:20px;background:linear-gradient(150deg,#0c242a,#061517 85%);padding:clamp(16px,2.5vw,26px);box-shadow:0 14px 40px #0005}
+.auto-referral-section-heading{display:flex;align-items:start;gap:13px;margin-bottom:20px}
+.auto-referral-section-heading h3{font-size:18px;line-height:1.25;margin:0 0 6px;color:#f5ffff}
+.auto-referral-section-heading p{color:#9fb8bc;margin:0;font-size:12px;line-height:1.5}
+.auto-referral-step{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#0a454c;border:1px solid #207781;color:#7af4f0;font-size:11px;font-weight:850;flex:0 0 auto}
+.auto-referral-subsection{border-top:1px solid #264148;padding-top:21px;margin-top:11px}
+.auto-referral-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 12px}
+.auto-referral-fields .field{min-width:0;margin-bottom:15px}
+.auto-referral-fields .field label{display:block!important;font-size:11px!important;letter-spacing:.05em!important;color:#bfd2d5!important}
+.auto-referral-fields input,.auto-referral-fields select,.auto-referral-fields textarea{width:100%!important;min-width:0!important;font:inherit;font-size:15px!important;background:#041215!important;color:#f4ffff!important;border:1px solid #35545a!important;border-radius:11px!important;min-height:46px!important}
+.auto-referral-fields input:focus,.auto-referral-fields textarea:focus,.auto-referral-fields select:focus{outline:2px solid #24cece;outline-offset:1px;border-color:#25cece!important}
+.auto-referral-fields textarea{line-height:1.45;resize:vertical;min-height:80px!important}
+.auto-referral-span{grid-column:1/-1}
+.auto-referral-privacy{display:flex;align-items:start;gap:10px;padding:12px 13px;border-radius:12px;background:#0b282b;border:1px solid #1b4c50;margin-top:2px}
+.auto-referral-privacy>span{font-weight:900;color:#54dfd7}
+.auto-referral-privacy p{font-size:12px;line-height:1.5;color:#bdced0;margin:0}
+.auto-referral-privacy strong{color:#e9ffff}
+.auto-referral-form-actions{display:flex;justify-content:flex-end;margin-top:15px}
+.auto-referral-status{font-size:12px;line-height:1.5;color:#b7ccd0;background:#0c1d21;border:1px solid #2b4349;border-radius:11px;padding:11px 13px;margin-bottom:12px;overflow-wrap:anywhere}
+.auto-referral-status.ready{color:#8af8e8;border-color:#1f8079;background:#093334}
+.auto-referral-result{position:sticky;top:20px}
+.auto-referral-result #arMessage{display:block;width:100%!important;min-height:302px!important;line-height:1.65;font:500 13px/1.65 ui-monospace,Menlo,Consolas,monospace!important;background:#021114!important;color:#ecffff!important;white-space:pre-wrap;resize:vertical;border:1px solid #2e5156!important;border-radius:12px!important;padding:16px!important}
+.auto-referral-send-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}
+.auto-referral-send-actions button{min-height:49px;font-size:13px;padding:10px 9px}
+.auto-referral-send-actions button:disabled{opacity:.45;cursor:not-allowed}
+.auto-referral-disclaimer{margin:13px 0 0;color:#8da8ae;font-size:11px;line-height:1.5}
+.auto-referral-leads-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.auto-referral-leads-actions>.btn{white-space:nowrap;min-height:39px;font-size:12px!important}
+@media(max-width:900px){.auto-referral-layout{grid-template-columns:minmax(0,1fr)}.auto-referral-result{position:static}.auto-referral-screen{padding-bottom:100px!important}}
+@media(max-width:480px){.auto-referral-header{align-items:flex-start}.auto-referral-tag{font-size:10px;padding:7px 10px}.auto-referral-card{border-radius:17px;padding:16px}.auto-referral-fields{gap:0 9px}.auto-referral-fields input,.auto-referral-fields select{font-size:16px!important}.auto-referral-leads-actions>.btn{font-size:10px!important;min-height:38px;padding:9px}.auto-referral-send-actions{grid-template-columns:1fr}.auto-referral-result #arMessage{min-height:270px!important}}
