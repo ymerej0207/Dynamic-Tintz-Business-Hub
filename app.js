@@ -176,12 +176,102 @@ function renderNav(){
   /* Navigation clicks are handled by delegated app-level routing. */
 }
 // Automotive referral handoff: deliberately ephemeral. No database, localStorage or autosave calls.
+// Kevin's provided pricing chart. Do not infer which truck/SUV standard rate applies.
+const AUTO_REFERRAL_RATES=Object.freeze({
+  car_standard:{price:225,film:'Standard',coverage:'Car: sides and rear'},
+  car_ceramic:{price:425,film:'Ceramic',coverage:'Full car package',note:'Kevin calls this a full-car package. Confirm whether the windshield is included before promising it.'},
+  truck_standard_250:{price:250,film:'Standard',coverage:'Truck / SUV: sides and rear',note:'Chart lists $250 / $265 for trucks/SUVs without an explanation. Confirm which applies with Kevin.'},
+  truck_standard_265:{price:265,film:'Standard',coverage:'Truck / SUV: sides and rear',note:'Chart lists $250 / $265 for trucks/SUVs without an explanation. Confirm which applies with Kevin.'},
+  truck_ceramic:{price:450,film:'Ceramic',coverage:'Full truck / SUV package',note:'Confirm whether the windshield is included before promising it.'},
+  single_standard:{price:175,film:'Standard',coverage:'Single cab truck / coupe'},
+  single_ceramic:{price:325,film:'Ceramic',coverage:'Single cab truck / coupe'},
+  front2_standard:{price:100,film:'Standard',coverage:'Two front windows'},
+  front2_ceramic:{price:160,film:'Ceramic',coverage:'Two front windows'},
+  windshield:{price:200,film:'Ceramic',coverage:'Front windshield'},
+  eyebrow:{price:60,film:'Not specified',coverage:'Eyebrow strip',note:'The chart does not specify standard versus ceramic for the eyebrow strip.'},
+  removal_full:{price:150,film:'Removal only',coverage:'Full tint removal'},
+  removal_side:{price:25,film:'Removal only',coverage:'Single side window tint removal'},
+  removal_rear:{price:80,film:'Removal only',coverage:'Rear windshield tint removal'},
+  boat:{price:400,film:'Not specified',coverage:'Boat tinting',note:'The chart does not specify standard versus ceramic for boats; confirm film type with Kevin.'},
+  tractor_standard:{price:800,film:'Standard',coverage:'Tractor tinting'},
+  tractor_ceramic:{price:1200,film:'Ceramic',coverage:'Tractor tinting'},
+  equipment:{price:null,film:'Not specified',coverage:'Other equipment',note:'Kevin lists other equipment STARTING at $500. Ask Kevin for a specific quote before giving a final price.'},
+  semi_standard:{price:200,film:'Standard',coverage:'Semi truck: sides and rear'},
+  semi_ceramic:{price:400,film:'Ceramic',coverage:'Semi truck: sides and rear'}
+});
+const AUTO_REFERRAL_EXTRAS=Object.freeze({
+  windshield:{price:200,label:'Front windshield (Ceramic)'},
+  eyebrow:{price:60,label:'Eyebrow strip'},
+  removal_full:{price:150,label:'Full tint removal'},
+  removal_side:{price:25,label:'Single side window tint removal'},
+  removal_rear:{price:80,label:'Rear windshield tint removal'}
+});
+const autoReferralMoney=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function autoReferralExtras(){
+  return [...document.querySelectorAll('#autoReferralForm input[name="arExtra"]:checked:not(:disabled)')]
+    .map(input=>({key:input.value,...AUTO_REFERRAL_EXTRAS[input.value]})).filter(x=>Number.isFinite(x.price));
+}
+function autoReferralRate(){return AUTO_REFERRAL_RATES[$('arRate')?.value]||null;}
+function autoReferralSyncExtras(){
+  const base=$('arRate')?.value||'';
+  const selected=new Set([...document.querySelectorAll('#autoReferralForm input[name="arExtra"]:checked')].map(i=>i.value));
+  const fullRemoval=selected.has('removal_full');
+  const individualRemoval=selected.has('removal_side')||selected.has('removal_rear');
+  document.querySelectorAll('#autoReferralForm input[name="arExtra"]').forEach(input=>{
+    let blocked=input.value===base;
+    if(base==='removal_full'&&input.value.startsWith('removal_'))blocked=true;
+    if(base.startsWith('removal_')&&input.value==='removal_full')blocked=true;
+    if(input.value==='removal_full'&&individualRemoval)blocked=true;
+    if(['removal_side','removal_rear'].includes(input.value)&&fullRemoval)blocked=true;
+    if(blocked)input.checked=false;
+    input.disabled=blocked;
+  });
+}
+function autoReferralCalculated(){
+  const rate=autoReferralRate();
+  const rawMiles=String($('arTravel')?.value||'').trim();
+  const miles=rawMiles===''?0:Number(rawMiles);
+  const milesValid=Number.isFinite(miles)&&miles>=0&&miles<=1000;
+  const extras=autoReferralExtras();
+  const subtotal=rate&&Number.isFinite(rate.price)?rate.price:null;
+  return {rate,miles,milesValid,extras,subtotal,total:subtotal!==null&&milesValid?Math.round((subtotal+extras.reduce((sum,x)=>sum+x.price,0)+miles)*100)/100:null};
+}
+function autoReferralRateChanged(){
+  const rate=autoReferralRate();
+  if(rate){$('arFilm').value=rate.film;$('arWindows').value=rate.coverage;}
+  autoReferralSyncExtras();
+  $('arPrice').dataset.priceMode='auto';
+  autoReferralRecalculate();
+}
+function autoReferralFilmChanged(){
+  const rate=autoReferralRate();
+  if(rate&&rate.film!=='Not specified'&&rate.film!==$('arFilm').value){
+    $('arRate').value='custom';
+    $('arPrice').value='';
+    $('arPrice').dataset.priceMode='manual';
+    autoReferralSyncExtras();
+  }
+  autoReferralUpdate();
+}
+function autoReferralRecalculate(){
+  const calc=autoReferralCalculated(),priceInput=$('arPrice');
+  if(!priceInput)return;
+  if(calc.total!==null){priceInput.value=calc.total.toFixed(2);priceInput.dataset.priceMode='auto';}
+  else if(priceInput.dataset.priceMode==='auto')priceInput.value='';
+  autoReferralUpdate();
+}
+function autoReferralPriceChanged(){
+  $('arPrice').dataset.priceMode='manual';
+  autoReferralUpdate();
+}
 function autoReferralRead(){
   const val=id=>String($(id)?.value||'').trim();
+  const rate=autoReferralRate();
   return {
     name:val('arCustomer'),phone:val('arPhone'),year:val('arYear'),make:val('arMake'),
-    model:val('arModel'),film:val('arFilm'),windows:val('arWindows'),
-    price:val('arPrice'),notes:val('arNotes')
+    model:val('arModel'),film:val('arFilm'),windows:val('arWindows'),price:val('arPrice'),
+    service:rate?rate.coverage:(val('arRate')==='custom'?'Custom service':'Unspecified service'),
+    extras:autoReferralExtras(),travelMiles:val('arTravel'),notes:val('arNotes'),rateKey:val('arRate')
   };
 }
 function autoReferralMessage(data){
@@ -194,30 +284,52 @@ function autoReferralMessage(data){
     `Phone: ${data.phone}`,
     `Vehicle: ${vehicle}`,
     `Film requested: ${data.film}`,
-    `Windows requested: ${data.windows}`,
-    `Price quoted: $${price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`
+    `Service: ${data.service}`,
+    `Windows / coverage: ${data.windows}`
   ];
+  if(data.extras.length)lines.push(`Additional services: ${data.extras.map(x=>x.label).join(', ')}`);
+  if(Number(data.travelMiles)>0)lines.push($('arPrice')?.dataset.priceMode==='manual'?`Travel: ${data.travelMiles} miles at $1/mile (confirm if included in the quoted total)`:`Travel included: ${data.travelMiles} miles at $1/mile`);
+  lines.push(`Price quoted: $${autoReferralMoney(price)}`);
+  if(data.rateKey==='equipment')lines.push('Other equipment starts at $500 on your chart; please confirm the final price.');
+  if(['truck_standard_250','truck_standard_265'].includes(data.rateKey))lines.push('Please confirm which truck/SUV standard rate applies ($250 or $265).');
   if(data.notes)lines.push(`Additional details: ${data.notes}`);
   lines.push('','Can you reach out to them directly to get them scheduled? Thanks, Jeremy.');
   return lines.join('\n');
 }
 function autoReferralUpdate(){
   if(!$('autoReferralForm'))return;
-  const d=autoReferralRead(),missing=[];
+  const d=autoReferralRead(),calc=autoReferralCalculated(),missing=[];
   if(!d.name)missing.push('name');
   if(!d.phone)missing.push('phone number');
   if(!/^\d{4}$/.test(d.year)||Number(d.year)<1900||Number(d.year)>new Date().getFullYear()+2)missing.push('valid vehicle year');
   if(!d.make)missing.push('make');
   if(!d.model)missing.push('model');
+  if(!d.rateKey)missing.push('service');
   if(!d.film)missing.push('film choice');
   if(!d.windows)missing.push('requested windows');
+  if(!calc.milesValid)missing.push('valid travel miles');
   if(!d.price||!Number.isFinite(Number(d.price))||Number(d.price)<=0||Number(d.price)>999999)missing.push('valid quoted price');
   const good=missing.length===0;
   $('arMessage').value=good?autoReferralMessage(d):'';
   $('arCopy').disabled=!good;
   $('arShare').disabled=!good;
-  $('arStatus').textContent=good?'Ready. Copy the message or open the share sheet.':`Missing: ${missing.join(', ')}.`;
+  $('arStatus').textContent=good?'Ready. Review the quoted amount, then copy or share with Kevin.':`Missing: ${missing.join(', ')}.`;
   $('arStatus').classList.toggle('ready',good);
+  const hint=$('arRateHint'),calcLabel=$('arCalculation'),reset=$('arRecalculate');
+  if(hint){
+    const note=calc.rate?.note||(!d.rateKey?'Select a package to use Kevin\'s current chart.':d.rateKey==='custom'?'Custom price: confirm the amount with Kevin.':'');
+    hint.textContent=note||'Price from Kevin\'s provided chart. Verify coverage with him before confirming a booking.';
+    hint.classList.toggle('caution',!!calc.rate?.note||d.rateKey==='custom');
+  }
+  const manuallySet=$('arPrice')?.dataset.priceMode==='manual';
+  if(calcLabel){
+    const parts=[];
+    if(calc.subtotal!==null)parts.push(`Package $${autoReferralMoney(calc.subtotal)}`);
+    for(const x of calc.extras)parts.push(`${x.label} $${autoReferralMoney(x.price)}`);
+    if(calc.miles>0&&calc.milesValid)parts.push(`Travel $${autoReferralMoney(calc.miles)}`);
+    calcLabel.textContent=calc.total!==null?`${parts.join(' + ')} = $${autoReferralMoney(calc.total)}${manuallySet?' (manual quoted price entered above)':''}`:d.rateKey==='equipment'?'Starting at $500. Enter the amount Kevin confirmed.':d.rateKey==='custom'?'Enter Kevin-confirmed pricing manually.':'Select a chart-priced service to calculate the amount.';
+  }
+  if(reset){reset.hidden=!manuallySet||calc.total===null;reset.disabled=calc.total===null;}
 }
 async function autoReferralCopy(){
   autoReferralUpdate();
@@ -244,10 +356,12 @@ async function autoReferralShare(){
   try{await navigator.share({text});}
   catch(e){if(e?.name!=='AbortError')toast('Share unavailable. Try Copy Message instead.');}
 }
-function autoReferralClear(){
+function autoReferralClear(shouldFocus=true){
   $('autoReferralForm')?.reset();
+  if($('arPrice'))$('arPrice').dataset.priceMode='auto';
+  autoReferralSyncExtras();
   autoReferralUpdate();
-  $('arCustomer')?.focus({preventScroll:true});
+  if(shouldFocus)$('arCustomer')?.focus({preventScroll:true});
 }
 async function show(id){if(!$(id)||!allowedView(id))id=owner()?'owner':profile?.role==='sales'?'sales_hq':'employee';if(id!=='quotes'&&typeof closeQuickShot==='function')closeQuickShot();closeMoreMenu();localStorage.setItem(lastViewKey(),id);document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('#nav button').forEach(b=>{let active=b.dataset.v===id||(b.dataset.v==='more'&&moreViews().includes(id));b.classList.toggle('active',active)});if(id==='owner'){dashboard();loadCleaningApprovals()}if(id==='leads')loadLeads();if(id==='auto_referral'){autoReferralUpdate();window.scrollTo(0,0)}if(id==='reports')reporting.load();if(id==='sales_hq')salesHQ.load();if(id==='followups')loadFollowups();if(id==='time')loadTime();if(id==='employee')loadEmployee();if(id==='team')loadTeam();if(id==='quotes'){loadQuotes();renderMeasures();setTimeout(()=>restoreQuoteDraftIfNeeded(),40)}if(id==='optimizer')loadRollOptimizer();if(id==='rollcalculator')renderRollCalculator();if(id==='inventory')loadInventory();if(id==='shortcuts')renderShortcuts();if(id==='operations')loadOperations();if(id==='contentstudio')loadContentStudioPage();if(id==='account'&&owner()){loadEmployeeAdmin();loadGoogleLsaStatus();loadCalendarStatus();loadIcloudCalendarStatus();syncPushNotificationUI()}}
 function mondayWeekBounds(reference=new Date()){
@@ -5497,7 +5611,7 @@ document.getElementById('quotes')?.addEventListener('change',e=>{if(e.target.clo
 setInterval(()=>{if($('quotes')?.classList.contains('active')&&!quoteAutosaveMuted)saveQuoteDraftLocal()},10000);
 bind('addQuoteAddon','onclick',addQuoteAddon);bind('quoteBackToTop','onclick',scrollToCurrentQuoteTop);bind('saveQuote','onclick',saveCloudQuote);bind('quoteSaveDockButton','onclick',saveCloudQuote);bind('copyQuote','onclick',()=>navigator.clipboard.writeText(currentQuoteText()).then(()=>toast('Quote copied')));bind('emailQuote','onclick',()=>location.href=`mailto:${encodeURIComponent($('qEmail').value)}?subject=${encodeURIComponent('Your Window Film Proposal — '+($('qProject').value||$('qFirst').value))}&body=${encodeURIComponent(currentQuoteText())}`);bind('clearQuote','onclick',()=>clearQuoteForm(true));bind('qMiles','oninput',()=>{quoteMilesManual=true;setMileageAutoStatus('Manual mileage');calculateQuote()});bind('qAddress','oninput',scheduleQuoteMileageAutofill);bind('qAddress','onblur',()=>autoFillQuoteMiles($('qAddress').value));bind('addShortcut','onclick',()=>openShortcut());bind('saveShortcut','onclick',saveShortcut);bind('shortcutSearch','oninput',renderShortcuts);bind('shortcutCategoryFilter','onchange',renderShortcuts);bind('refreshShortcuts','onclick',refreshBuiltInShortcuts);
 bindOwnerCommandCenter();
-document.querySelectorAll('[data-homequick="quote"]').forEach(b=>b.onclick=()=>{clearQuoteForm(false);show('quotes');$('quoteBuilderPanel')?.setAttribute('open','');setTimeout(()=>$('qFirst')?.focus(),80)});document.querySelectorAll('[data-homequick="lead"]').forEach(b=>b.onclick=()=>openNewLeadQuote('Organic'));bind('saveOrganicLeadBtn','onclick',saveOrganicLead);$('autoReferralForm')?.addEventListener('input',autoReferralUpdate);$('autoReferralForm')?.addEventListener('change',autoReferralUpdate);$('autoReferralForm')?.addEventListener('submit',e=>e.preventDefault());bind('arCopy','onclick',autoReferralCopy);bind('arShare','onclick',autoReferralShare);bind('arClear','onclick',autoReferralClear);bind('leadSearch','oninput',renderLeadResults);bind('leadStatusFilter','onchange',renderLeadResults);bind('openAngiCreditReport','onclick',openAngiCreditReport);bind('angiCycleSelect','onchange',()=>{});document.querySelectorAll('[data-leadquick]').forEach(b=>b.onclick=()=>{let f=$('leadStatusFilter');if(!f)return;let v=b.dataset.leadquick;if(v==='attention'){if(![...f.options].some(o=>o.value==='attention'))f.add(new Option('Needs Attention','attention'),1);f.value='attention'}else f.value=v;renderLeadResults()});bind('quoteSearch','oninput',resetQuoteVisibleLimit);bind('quoteStatusFilter','onchange',resetQuoteVisibleLimit);bind('loadMoreQuotes','onclick',()=>{quoteVisibleLimit+=5;renderQuoteResults()});bind('operationView','onchange',async()=>{
+document.querySelectorAll('[data-homequick="quote"]').forEach(b=>b.onclick=()=>{clearQuoteForm(false);show('quotes');$('quoteBuilderPanel')?.setAttribute('open','');setTimeout(()=>$('qFirst')?.focus(),80)});document.querySelectorAll('[data-homequick="lead"]').forEach(b=>b.onclick=()=>openNewLeadQuote('Organic'));bind('saveOrganicLeadBtn','onclick',saveOrganicLead);$('autoReferralForm')?.addEventListener('input',autoReferralUpdate);$('autoReferralForm')?.addEventListener('change',autoReferralUpdate);$('autoReferralForm')?.addEventListener('submit',e=>e.preventDefault());bind('arRate','onchange',autoReferralRateChanged);bind('arFilm','onchange',autoReferralFilmChanged);bind('arPrice','oninput',autoReferralPriceChanged);bind('arTravel','oninput',()=>{if($('arPrice')?.dataset.priceMode!=='manual')autoReferralRecalculate();else autoReferralUpdate()});document.querySelectorAll('#autoReferralForm input[name="arExtra"]').forEach(input=>input.addEventListener('change',()=>{autoReferralSyncExtras();if($('arPrice')?.dataset.priceMode!=='manual')autoReferralRecalculate();else autoReferralUpdate()}));bind('arRecalculate','onclick',autoReferralRecalculate);bind('arCopy','onclick',autoReferralCopy);bind('arShare','onclick',autoReferralShare);bind('arClear','onclick',()=>autoReferralClear());bind('leadSearch','oninput',renderLeadResults);bind('leadStatusFilter','onchange',renderLeadResults);bind('openAngiCreditReport','onclick',openAngiCreditReport);bind('angiCycleSelect','onchange',()=>{});document.querySelectorAll('[data-leadquick]').forEach(b=>b.onclick=()=>{let f=$('leadStatusFilter');if(!f)return;let v=b.dataset.leadquick;if(v==='attention'){if(![...f.options].some(o=>o.value==='attention'))f.add(new Option('Needs Attention','attention'),1);f.value='attention'}else f.value=v;renderLeadResults()});bind('quoteSearch','oninput',resetQuoteVisibleLimit);bind('quoteStatusFilter','onchange',resetQuoteVisibleLimit);bind('loadMoreQuotes','onclick',()=>{quoteVisibleLimit+=5;renderQuoteResults()});bind('operationView','onchange',async()=>{
   operationsSelectedDate=null;
   if($('operationView').value==='all'){
     if($('operationStatus'))$('operationStatus').value='';
@@ -5540,7 +5654,7 @@ bind('contentOpenStandalone','onclick',openStandaloneContentStudio);bind('conten
     show(goButton.dataset.go);
   }
 });
-bind('angiCreditReasonSave','onclick',saveAngiCreditReason);bind('angiCreditReasonCancel','onclick',closeAngiCreditReason);bind('angiCreditReasonClose','onclick',closeAngiCreditReason);bind('login','onclick',login);bind('reset','onclick',reset);bind('logout','onclick',()=>sb.auth.signOut());bind('addLead','onclick',openNewServiceQuote);bind('newTintQuoteChoice','onclick',startNewTintQuote);bind('newCleaningQuoteChoice','onclick',startNewCleaningQuote);bind('saveLead','onclick',saveLead);bind('saveActivity','onclick',saveActivity);document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close)?.classList.remove('show'));sb.auth.onAuthStateChange(async(_,s)=>{session=s;if(s){try{await enter()}catch(e){$('message').textContent=e.message}}else{$('autoReferralForm')?.reset();autoReferralUpdate();$('app').classList.add('hidden');$('auth').classList.remove('hidden')}});session=(await sb.auth.getSession()).data.session;if(session){try{await enter()}catch(e){$('message').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js');
+bind('angiCreditReasonSave','onclick',saveAngiCreditReason);bind('angiCreditReasonCancel','onclick',closeAngiCreditReason);bind('angiCreditReasonClose','onclick',closeAngiCreditReason);bind('login','onclick',login);bind('reset','onclick',reset);bind('logout','onclick',()=>sb.auth.signOut());bind('addLead','onclick',openNewServiceQuote);bind('newTintQuoteChoice','onclick',startNewTintQuote);bind('newCleaningQuoteChoice','onclick',startNewCleaningQuote);bind('saveLead','onclick',saveLead);bind('saveActivity','onclick',saveActivity);document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close)?.classList.remove('show'));sb.auth.onAuthStateChange(async(_,s)=>{session=s;if(s){try{await enter()}catch(e){$('message').textContent=e.message}}else{autoReferralClear(false);$('app').classList.add('hidden');$('auth').classList.remove('hidden')}});session=(await sb.auth.getSession()).data.session;if(session){try{await enter()}catch(e){$('message').textContent=e.message}}if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js');
 
 function routePushTarget(target){
   let raw=typeof target==='string'?target:(target?.url||'./'),

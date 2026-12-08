@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.25.2-auto-referrals"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><link rel="stylesheet" href="sales-hq.css?v=7.25.1-owner-nav"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#020909"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=7.25.3-kevin-pricing"><link rel="stylesheet" href="home-command-center.css?v=7.20.0"><link rel="stylesheet" href="command-center-pages.css?v=7.21.2-nav-performance"><link rel="stylesheet" href="reports-dashboard.css?v=7.22.2-expenses"><link rel="stylesheet" href="home-angi-budget.css?v=7.22.1"><link rel="stylesheet" href="sales-hq.css?v=7.25.1-owner-nav"><style>.card.metric[data-command-center-bound="true"]{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.card.metric[data-command-center-bound="true"]:hover,.card.metric[data-command-center-bound="true"]:focus{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.28);outline:2px solid rgba(71,214,195,.45);outline-offset:2px}
 /* iOS scheduling modal: readable, touch-friendly single-column layout */
 @media (max-width: 620px) {
   #scheduleJobModal { padding: 8px !important; align-items: center; }
@@ -306,13 +306,39 @@
           <div class="field"><label for="arMake">Make *</label><input id="arMake" name="arMake" placeholder="Toyota" maxlength="60" required autocomplete="off"></div>
           <div class="field auto-referral-span"><label for="arModel">Model *</label><input id="arModel" name="arModel" placeholder="Camry" maxlength="80" required autocomplete="off"></div>
         </div>
-        <div class="auto-referral-section-heading auto-referral-subsection"><span class="auto-referral-step">02</span><div><h3>Requested tint &amp; quote</h3><p>Enter the amount you actually provided. Prices are not calculated automatically yet.</p></div></div>
+        <div class="auto-referral-section-heading auto-referral-subsection"><span class="auto-referral-step">02</span><div><h3>Kevin's pricing &amp; handoff</h3><p>Select the service from Kevin's chart to fill the quote. You can edit the final amount before sending.</p></div></div>
         <div class="auto-referral-fields">
-          <div class="field"><label for="arFilm">Film choice *</label><select id="arFilm" name="arFilm" required><option value="">Choose film type</option><option value="Standard">Standard film</option><option value="Ceramic">Ceramic film</option></select></div>
-          <div class="field"><label for="arPrice">Price given ($) *</label><input id="arPrice" name="arPrice" type="number" inputmode="decimal" min="0.01" max="999999" step="0.01" placeholder="350.00" required autocomplete="off"></div>
+          <div class="field auto-referral-span"><label for="arRate">Service / pricing package *</label><select id="arRate" name="arRate">
+            <option value="">Choose service from Kevin's chart</option>
+            <optgroup label="Cars"><option value="car_standard">Sides &amp; rear, standard · $225</option><option value="car_ceramic">Full car, ceramic · $425</option></optgroup>
+            <optgroup label="Trucks / SUVs"><option value="truck_standard_250">Sides &amp; rear, standard · $250 (verify which rate)</option><option value="truck_standard_265">Sides &amp; rear, standard · $265 (verify which rate)</option><option value="truck_ceramic">Full truck / SUV, ceramic · $450</option></optgroup>
+            <optgroup label="Single cab trucks / coupes"><option value="single_standard">Standard · $175</option><option value="single_ceramic">Ceramic · $325</option></optgroup>
+            <optgroup label="Individual windows"><option value="front2_standard">2 front windows, standard · $100</option><option value="front2_ceramic">2 front windows, ceramic · $160</option><option value="windshield">Front windshield, ceramic · $200</option><option value="eyebrow">Eyebrow strip · $60</option></optgroup>
+            <optgroup label="Removal"><option value="removal_full">Full tint removal · $150</option><option value="removal_side">Single side window removal · $25</option><option value="removal_rear">Rear windshield removal · $80</option></optgroup>
+            <optgroup label="Specialty"><option value="boat">Boat · $400</option><option value="tractor_standard">Tractor, standard · $800</option><option value="tractor_ceramic">Tractor, ceramic · $1,200</option><option value="equipment">Other equipment · starting at $500 (confirm)</option><option value="semi_standard">Semi truck sides &amp; rear, standard · $200</option><option value="semi_ceramic">Semi truck sides &amp; rear, ceramic · $400</option></optgroup>
+            <option value="custom">Custom / Kevin-confirmed price</option>
+          </select></div>
+          <div class="field"><label for="arFilm">Film choice *</label><select id="arFilm" name="arFilm" required><option value="">Choose film type</option><option value="Standard">Standard film</option><option value="Ceramic">Ceramic film</option><option value="Not specified">Not specified, confirm with Kevin</option><option value="Removal only">Removal only, no new tint</option></select></div>
+          <div class="field"><label for="arTravel">Travel miles (optional, $1 / mile)</label><input id="arTravel" name="arTravel" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="Only if travel applies" autocomplete="off"></div>
           <div class="field auto-referral-span"><label for="arWindows">Windows / coverage requested *</label><input id="arWindows" name="arWindows" maxlength="180" placeholder="e.g., Full vehicle, front two, windshield" required autocomplete="off"></div>
-          <div class="field auto-referral-span"><label for="arNotes">Additional details (optional)</label><textarea id="arNotes" name="arNotes" rows="2" maxlength="550" placeholder="Special requests, availability, questions..." autocomplete="off"></textarea></div>
         </div>
+        <details class="auto-referral-addons"><summary>Optional additional services <span>Windshield · Strip · Removal</span></summary>
+          <p>These rates are added to the selected service. Do not include a service twice.</p>
+          <div class="auto-referral-extra-grid">
+            <label><input type="checkbox" name="arExtra" value="windshield"><span>Front windshield (Ceramic)<small>+$200</small></span></label>
+            <label><input type="checkbox" name="arExtra" value="eyebrow"><span>Eyebrow strip<small>+$60</small></span></label>
+            <label><input type="checkbox" name="arExtra" value="removal_full"><span>Full tint removal<small>+$150</small></span></label>
+            <label><input type="checkbox" name="arExtra" value="removal_side"><span>Single side window removal<small>+$25</small></span></label>
+            <label><input type="checkbox" name="arExtra" value="removal_rear"><span>Rear windshield removal<small>+$80</small></span></label>
+          </div>
+        </details>
+        <div id="arRateHint" class="auto-referral-rate-hint" role="note">Select a package to use Kevin's current rates.</div>
+        <div class="auto-referral-price-row">
+          <div class="field"><label for="arPrice">Final price given ($) *</label><input id="arPrice" name="arPrice" type="number" inputmode="decimal" min="0.01" max="999999" step="0.01" placeholder="Select service or enter price" required autocomplete="off"></div>
+          <button type="button" class="btn" id="arRecalculate" hidden>Use Chart Total</button>
+        </div>
+        <div id="arCalculation" class="auto-referral-calculation" aria-live="polite">Select a service to calculate a price.</div>
+        <div class="auto-referral-fields"><div class="field auto-referral-span"><label for="arNotes">Additional details (optional)</label><textarea id="arNotes" name="arNotes" rows="2" maxlength="550" placeholder="Special requests, availability, questions..." autocomplete="off"></textarea></div></div>
         <div class="auto-referral-privacy"><span aria-hidden="true">✓</span><p><strong>Nothing is saved.</strong> This tool does not create a lead, quote or customer record. Details remain in the form until you clear them or close the app.</p></div>
         <div class="auto-referral-form-actions"><button type="button" id="arClear" class="btn">Clear / New Referral</button></div>
       </form>
@@ -1059,4 +1085,4 @@
 <small class="muted">Choose either combined screen/track sets OR individual screens/tracks to avoid double billing.</small></div>
 <button id="sendCleaningOffer" class="btn primary wide">Email Both Options to Customer</button><div id="cleaningOfferMessage" class="muted" style="margin-top:8px"></div></div></div>
 <div id="cleaningGlobalAlert" style="display:none;position:fixed;right:12px;bottom:82px;z-index:1000;max-width:min(370px,calc(100vw - 24px));padding:12px 16px;background:#0d383a;color:#e9ffff;border:1px solid #45c8c2;border-radius:12px;box-shadow:0 10px 25px #0006;cursor:pointer" role="status"></div>
-<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.25.2-auto-referrals"></script></body></html>
+<div id="toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script type="module" src="app.js?v=7.25.3-kevin-pricing"></script></body></html>

@@ -2024,3 +2024,24 @@ button.app-kpi-card{cursor:pointer}
 .auto-referral-leads-actions>.btn{white-space:nowrap;min-height:39px;font-size:12px!important}
 @media(max-width:900px){.auto-referral-layout{grid-template-columns:minmax(0,1fr)}.auto-referral-result{position:static}.auto-referral-screen{padding-bottom:100px!important}}
 @media(max-width:480px){.auto-referral-header{align-items:flex-start}.auto-referral-tag{font-size:10px;padding:7px 10px}.auto-referral-card{border-radius:17px;padding:16px}.auto-referral-fields{gap:0 9px}.auto-referral-fields input,.auto-referral-fields select{font-size:16px!important}.auto-referral-leads-actions>.btn{font-size:10px!important;min-height:38px;padding:9px}.auto-referral-send-actions{grid-template-columns:1fr}.auto-referral-result #arMessage{min-height:270px!important}}
+
+/* v7.25.3 - Kevin's rate-chart pricing, optional add-ons and mobile-first quote controls. */
+.auto-referral-addons{margin:2px 0 16px;border:1px solid #28535b;border-radius:12px;background:#071f23;overflow:hidden}
+.auto-referral-addons summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;padding:14px;font-weight:700;color:#e7ffff;list-style-position:inside;min-height:48px}
+.auto-referral-addons summary span{font-size:11px;font-weight:500;color:#91afb5}
+.auto-referral-addons p{margin:0 13px 12px;font-size:12px;color:#a9c6c8;line-height:1.5}
+.auto-referral-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 13px 14px}
+.auto-referral-extra-grid label{display:flex;align-items:center;gap:10px;min-width:0;min-height:50px;padding:9px 10px;border:1px solid #285158;border-radius:10px;cursor:pointer;background:#09272b;color:#e9ffff;font-size:12px}
+.auto-referral-extra-grid input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;flex:0 0 auto!important;width:19px!important;height:19px!important;min-height:19px!important;min-width:19px!important;margin:0!important;accent-color:#26d5d1}
+.auto-referral-extra-grid label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.auto-referral-extra-grid span{min-width:0;overflow-wrap:anywhere}
+.auto-referral-extra-grid small{display:block;color:#65e8de;margin-top:2px;font-weight:800;font-size:12px}
+.auto-referral-rate-hint{margin:0 0 13px;padding:11px 13px;border-radius:11px;border:1px solid #285158;background:#0a2a2d;color:#b5d6d7;font-size:12px;line-height:1.5}
+.auto-referral-rate-hint.caution{background:#29230f;border-color:#987f2d;color:#f5dfa3}
+.auto-referral-price-row{display:flex;align-items:end;gap:11px;flex-wrap:wrap;margin:0 0 7px}
+.auto-referral-price-row .field{flex:1 1 180px;margin-bottom:0!important;min-width:0}
+.auto-referral-price-row input{width:100%!important;min-height:46px!important;border-radius:11px!important;background:#041215!important;color:#f4ffff!important;border:1px solid #35545a!important;font-size:16px!important}
+.auto-referral-price-row button{min-height:46px;flex:0 0 auto}
+.auto-referral-price-row button[hidden]{display:none!important}
+.auto-referral-calculation{color:#90c2c3;font-size:12px;line-height:1.55;margin:0 0 15px;overflow-wrap:anywhere}
+@media(max-width:600px){.auto-referral-extra-grid{grid-template-columns:1fr}.auto-referral-addons summary span{font-size:10px}.auto-referral-price-row{align-items:stretch}.auto-referral-price-row button{width:100%}}
