@@ -1589,6 +1589,9 @@ function updateQuickShotSummary(){
   if($('qsSavingsPercent'))$('qsSavingsPercent').textContent=`${d.savingsPct.toFixed(d.savingsPct>=10?0:1)}% savings`;
   if($('qsTaxValue'))$('qsTaxValue').textContent=quickShotMoney(d.tax);
   if($('qsTotalValue'))$('qsTotalValue').textContent=quickShotMoney(d.total);
+  const distanceRaw=$('qsMiles')?.value?.trim(),distance=distanceRaw!==''?Number(distanceRaw):(quoteMileageFromLocation($('qsAddress')?.value)||0);
+  const min=shopMinimumFor(d.sqft,distance);const notice=$('qsShopMinimumNotice');
+  if(notice){notice.classList.toggle('hidden',!min);if(min)notice.textContent=`Shop minimum applies up to 22 sq ft. Starting at ${money(min.price)} for this location estimate (${min.outside?'over 35 miles':'within 35 miles'}). ${d.subtotal<min.price-.009?'Your QuickShot price is BELOW the required shop minimum.':'Confirm actual miles before sharing.'}`;}
 }
 function quickShotOpenQuote(quote){
   if(!quote)return toast('Quote not found.');
@@ -1599,6 +1602,7 @@ function quickShotOpenQuote(quote){
   $('qsCustomer').value=customer||quote.project_name||'Customer';
   $('qsProject').value=quote.project_name||'Window Film Project';
   $('qsAddress').value=quote.service_address||quote.customer?.service_address||'';
+  if($('qsMiles'))$('qsMiles').value=Number(quote.miles??0).toFixed(1);
   $('qsService').value=quote.square_catalog_item_name||'25% Ceramic Tint Install';
   $('qsType').value=quote.project_type||'Residential';
   $('qsDealLabel').value='Special Pricing';
@@ -1672,6 +1676,9 @@ async function buildQuickShotImage(){
   let d=quickShotQuoteData();
   if(!(d.sqft>0))throw new Error('Enter the total square footage first.');
   if(!(d.rate>0))throw new Error('Enter the QuickShot price per square foot first.');
+  const distanceRaw=$('qsMiles')?.value?.trim();
+  const quickMin=shopMinimumFor(d.sqft,distanceRaw!==''?Number(distanceRaw):(quoteMileageFromLocation(address)||0));
+  if(quickMin&&d.subtotal<quickMin.price-.009)throw new Error(`QuickShot is below the ${money(quickMin.price)} shop minimum for up to 22 sq ft. Confirm mileage and adjust the rate or create a formal quote first.`);
 
   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1800;const ctx=canvas.getContext('2d');
   let bg=ctx.createLinearGradient(0,0,1200,1800);bg.addColorStop(0,'#020808');bg.addColorStop(.52,'#07191b');bg.addColorStop(1,'#020707');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,1800);
@@ -2621,7 +2628,7 @@ const QUOTE_ADDON_CATALOG=[
 let quoteAddons=[];
 function addonCatalogItem(k){return QUOTE_ADDON_CATALOG.find(x=>x.key===k)} function addonTotal(){return quoteAddons.reduce((n,x)=>n+(Number(x.qty)||0)*(Number(x.price)||0),0)}
 function normalizeAddons(a){return (Array.isArray(a)?a:[]).map((x,i)=>{let c=addonCatalogItem(x.key)||QUOTE_ADDON_CATALOG.find(v=>v.squareName===x.squareName&&Number(v.price)===Number(x.price));return{id:x.id||`${Date.now()}-${i}`,key:x.key||c?.key||'',name:x.name||c?.name||x.squareName||'Service',squareName:x.squareName||c?.squareName||x.name||'Service',unit:x.unit||c?.unit||'ea',price:Number(x.price??c?.price??0),qty:Number(x.qty)||1}})}
-function refreshAddonTotals(){let extra=addonTotal(),base=parseFloat((($('qCerPrice')?.textContent)||'$0').replace(/[^0-9.-]/g,''))||0,total=base+extra;if($('qAddonTotal'))$('qAddonTotal').textContent=money(extra);$('qAddonSummary')?.classList.toggle('hidden',extra<=0);if($('qGrandTotal'))$('qGrandTotal').textContent=money(total);$('qGrandSummary')?.classList.toggle('hidden',extra<=0)}
+function refreshAddonTotals(){let extra=addonTotal(),base=parseFloat((($('qCerPrice')?.textContent)||'$0').replace(/[^0-9.-]/g,''))||0,total=base+extra;if($('qDeposit'))$('qDeposit').textContent=money(total*1.0625/2);if($('qAddonTotal'))$('qAddonTotal').textContent=money(extra);$('qAddonSummary')?.classList.toggle('hidden',extra<=0);if($('qGrandTotal'))$('qGrandTotal').textContent=money(total);$('qGrandSummary')?.classList.toggle('hidden',extra<=0)}
 function renderQuoteAddons(){let h=$('quoteAddonRows');if(!h)return;if(!quoteAddons.length){h.innerHTML='<div class="app-empty">No additional services or fees.</div>';refreshAddonTotals();return}let opts=QUOTE_ADDON_CATALOG.map(x=>`<option value="${x.key}">${esc(x.name)} — ${money(x.price)}/${x.unit}</option>`).join('');h.innerHTML=quoteAddons.map((r,i)=>`<div class="quote-addon-row"><select data-addon-key="${i}">${opts}</select><label><span>Qty</span><input type="number" min=".01" step="${r.unit==='hr'?'.25':'1'}" value="${r.qty}" data-addon-qty="${i}"></label><div class="quote-addon-price"><small>${esc(r.unit)}</small><b>${money(r.price*r.qty)}</b></div><button type="button" class="btn danger" data-addon-remove="${i}">×</button></div>`).join('');quoteAddons.forEach((r,i)=>{let s=h.querySelector(`[data-addon-key="${i}"]`);if(s)s.value=r.key});h.querySelectorAll('[data-addon-key]').forEach(s=>s.onchange=()=>{let i=Number(s.dataset.addonKey),c=addonCatalogItem(s.value);if(c)quoteAddons[i]={...quoteAddons[i],...c};renderQuoteAddons();scheduleQuoteAutosave()});h.querySelectorAll('[data-addon-qty]').forEach(x=>x.onchange=()=>{quoteAddons[Number(x.dataset.addonQty)].qty=Math.max(.01,Number(x.value)||1);renderQuoteAddons();scheduleQuoteAutosave()});h.querySelectorAll('[data-addon-remove]').forEach(b=>b.onclick=()=>{quoteAddons.splice(Number(b.dataset.addonRemove),1);renderQuoteAddons();scheduleQuoteAutosave()});refreshAddonTotals()}
 function addQuoteAddon(){let c=QUOTE_ADDON_CATALOG[0];quoteAddons.push({id:String(Date.now()),...c,qty:1});renderQuoteAddons();scheduleQuoteAutosave()}
 
@@ -2656,6 +2663,7 @@ async function loadPropertyWindows(customerId,address,fallback){
 async function saveQuoteAsOption(){
  if(!editingCustomerId||!editingQuoteId){toast('Save the original quote first, then create a new option.');return}
  if(!activeWindowRows().some(r=>Number(r.w)>0&&Number(r.h)>0)){toast('Select at least one measured window.');return}
+ if(shopMinimumFor(qSqft(),Number($('qMiles').value)||0)&&quoteHasDuplicateMinimumAddon(quoteAddons))return toast('Remove the Shop Minimum from Additional Services first. It is already included in the price.');
  const label=prompt('Name this quote option (for example: Main living areas or Budget option):','Budget option');if(label===null)return;
  const base=(($('qProject').value||'Window Film Project').replace(/ \| Option:.*$/,''));
  await savePropertyWindows(editingCustomerId);
@@ -2870,7 +2878,18 @@ if(shortcutVersion!==SHORTCUT_LIBRARY_VERSION){
 }
 
 function money(n){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0)}
-function qPrice(matrix,s,miles){if(s>0&&s<=18)return{price:Number(miles)>35?350:250,label:'Minimum job pricing'};let b=matrix.find(x=>s>=x[0]&&s<=x[1])||matrix[0];return{price:b[2]*s,label:money(b[2])+' per sq ft'}}
+// Shop minimum policy: 0 < measured glass <= 22 sq ft; <=35 miles is $250, >35 miles is $350.
+// Square catalog references are applied by create-square-minimum-draft, not as additional fees.
+const SHOP_MINIMUM_SQFT=22,SHOP_MINIMUM_MILE_CUTOFF=35;
+function shopMinimumFor(sqft,miles){
+  const area=Number(sqft),distance=Number(miles);
+  if(!(area>0&&area<=SHOP_MINIMUM_SQFT))return null;
+  const outside=Number.isFinite(distance)&&distance>SHOP_MINIMUM_MILE_CUTOFF;
+  return {price:outside?350:250,outside, squareItem:outside?'Shop Minimum 50+':'Shop Minimum',
+    label:outside?'$350 Shop Minimum · Over 35 miles':'$250 Shop Minimum · Within 35 miles'};
+}
+function quoteHasDuplicateMinimumAddon(addons){return (Array.isArray(addons)?addons:[]).some(x=>['shop-min','shop-min-50'].includes(x?.key)||/^Shop Minimum(?: 50\+)?$/i.test(String(x?.squareName||'')))}
+function qPrice(matrix,s,miles){const minimum=shopMinimumFor(s,miles);if(minimum)return {price:minimum.price,label:minimum.label,minimum:true};let b=matrix.find(x=>s>=x[0]&&s<=x[1])||matrix[0];return{price:b[2]*s,label:money(b[2])+' per sq ft'}}
 const annaMileageByCity={
   'anna':0,'melissa':8,'mckinney':15,'princeton':18,'van alstyne':14,'sherman':30,'denison':38,
   'frisco':25,'prosper':18,'celina':17,'plano':30,'allen':22,'lucas':25,'parker':27,'fairview':18,
@@ -2976,7 +2995,21 @@ function openNewLeadQuote(source='Angi'){
 }
 
 function qSqft(){return activeWindowRows().reduce((s,r)=>s+(Number(r.w)*Number(r.h)*Number(r.qty||1))/144,0)}
-function calculateQuote(){let s=qSqft(),m=Number($('qMiles').value)||0,c=qPrice(ceramicMatrix,s,m),o=qPrice(solarMatrix,s,m),list=12*s,save=Math.max(0,list-c.price),pct=list?Math.round(save/list*100):0;$('qSqft').textContent=s.toFixed(2);$('qCerPrice').textContent=money(c.price);$('qCerTier').textContent=c.label;$('qSolarPrice').textContent=money(o.price);$('qSolarTier').textContent=o.label;$('qListPrice').textContent=money(list);$('qTierPrice').textContent=money(c.price);$('qSavings').textContent=money(save)+' ('+pct+'%)';$('qDeposit').textContent=money(c.price*1.0625/2);if($('mobileSqft'))$('mobileSqft').textContent=s.toFixed(2)+' sq ft';if($('mobilePrice'))$('mobilePrice').textContent=money(c.price);refreshAddonTotals()}
+function calculateQuote(){
+  let s=qSqft(),m=Number($('qMiles').value)||0,c=qPrice(ceramicMatrix,s,m),o=qPrice(solarMatrix,s,m),list=12*s,save=Math.max(0,list-c.price),pct=list?Math.round(save/list*100):0;
+  $('qSqft').textContent=s.toFixed(2);$('qCerPrice').textContent=money(c.price);$('qCerTier').textContent=c.label;
+  $('qSolarPrice').textContent=money(o.price);$('qSolarTier').textContent=o.label;$('qListPrice').textContent=money(list);
+  $('qTierPrice').textContent=money(c.price);$('qSavings').textContent=c.minimum?'Shop minimum pricing':money(save)+' ('+pct+'%)';
+  if($('qSavingsTitle'))$('qSavingsTitle').textContent=c.minimum?'Price rule':'Customer Savings';
+  $('qDeposit').textContent=money(c.price*1.0625/2);
+  if($('mobileSqft'))$('mobileSqft').textContent=s.toFixed(2)+' sq ft';if($('mobilePrice'))$('mobilePrice').textContent=money(c.price);
+  const badge=$('qShopMinimumNotice');if(badge){
+    const minimum=shopMinimumFor(s,m),duplicate=minimum&&quoteHasDuplicateMinimumAddon(quoteAddons);
+    badge.classList.toggle('hidden',!minimum);
+    if(minimum)badge.innerHTML=`<strong>${minimum.outside?'$350 OUT-OF-AREA SHOP MINIMUM':'$250 LOCAL SHOP MINIMUM'}</strong><span>${s.toFixed(2)} sq ft · ${m.toFixed(1)} miles from 75409 · 22 sq ft or less. Square item: ${esc(minimum.squareItem)}.</span>${duplicate?'<em>Remove the Shop Minimum entry from Additional Services: the minimum is already in the base price.</em>':''}<small>Verify actual travel distance before saving or invoicing. Mileage auto-fill is an estimate.</small>`;
+  }
+  refreshAddonTotals();
+}
 
 const commonRoomAreas=[
   'Living Room',
@@ -3177,7 +3210,11 @@ function clearQuoteForm(confirmFirst=true){
   if(!editingQuoteId)archiveCurrentQuoteDraft();
   quoteDimensionModes.clear();
   quoteAutosaveMuted=true;['qFirst','qLast','qEmail','qPhone','qAddress','qProject','qNotes'].forEach(id=>$(id).value='');$('qMiles').value='0';$('qType').value='Residential';if($('qSquareItem'))$('qSquareItem').value='25% Ceramic Tint Install';multiFilmEnabled=false;if($('qMultiFilm'))$('qMultiFilm').value='no';if($('qMultiFilmHint'))$('qMultiFilmHint').textContent='No changes to your normal single-film quote.';$('qStatus').value='New Lead';$('qLead').value='Angi';quoteAddons=[];renderQuoteAddons();measures=[{id:1,area:'',w:0,h:0,qty:1}];quoteMasterRows=measures;scopeRevisionPending=false;nextMeasure=2;editingQuoteId=null;editingCustomerId=null;editingLeadId=null;quoteMilesManual=false;setMileageAutoStatus('');renderMeasures();clearQuoteDraftLocal();quoteAutosaveMuted=false}
-function currentQuoteText(){let s=qSqft(),m=Number($('qMiles').value)||0,c=qPrice(ceramicMatrix,s,m),o=qPrice(solarMatrix,s,m),list=12*s,save=Math.max(0,list-c.price),pct=list?Math.round(save/list*100):0;return `Dynamic Tintz Window Film Proposal\n\nCustomer: ${$('qFirst').value} ${$('qLast').value}\nProject: ${$('qProject').value||'Window Film Project'}\nAddress: ${$('qAddress').value}\nTotal glass: ${s.toFixed(2)} sq ft\n\nPremium Ceramic normal price: ${money(list)}\nVolume-tier price: ${money(c.price)}\nCustomer savings: ${money(save)} (${pct}%)\nSolar Control: ${money(o.price)}\n\n50% deposit due at invoicing; balance due upon completion.\nResidential Lifetime Warranty • 12 Year Commercial Warranty\nProudly Veteran Owned and Operated\nDynamic Tintz • 469-840-4008`}
+function currentQuoteText(){
+ let s=qSqft(),m=Number($('qMiles').value)||0,c=qPrice(ceramicMatrix,s,m),o=qPrice(solarMatrix,s,m),list=12*s,save=Math.max(0,list-c.price),pct=list?Math.round(save/list*100):0;
+ let pricing=c.minimum?`Shop Minimum (${s.toFixed(2)} sq ft, ${m.toFixed(1)} miles): ${money(c.price)}\nMinimum tier: ${m>35?'Over 35 miles':'Within 35 miles'}`:`Premium Ceramic normal price: ${money(list)}\nVolume-tier price: ${money(c.price)}\nCustomer savings: ${money(save)} (${pct}%)`;
+ return `Dynamic Tintz Window Film Proposal\n\nCustomer: ${$('qFirst').value} ${$('qLast').value}\nProject: ${$('qProject').value||'Window Film Project'}\nAddress: ${$('qAddress').value}\nTotal glass: ${s.toFixed(2)} sq ft\n\n${pricing}\nSolar Control: ${money(o.price)}\n\n50% deposit due at invoicing; balance due upon completion.\nResidential Lifetime Warranty • 12 Year Commercial Warranty\nProudly Veteran Owned and Operated\nDynamic Tintz • 469-840-4008`;
+}
 async function ensureLeadForQuoteCustomer(customerId){
   let source=$('qLead')?.value||'Organic',
       leadPayload={
@@ -3245,6 +3282,7 @@ async function saveCloudQuote(){
   quoteSaveNotice('Saving quote to cloud…');
   try{
     if(multiFilmEnabled){if(!inventoryProductCache.length)await inventoryProducts();let validation=quoteMultiFilmValidation(activeWindowRows());if(validation)throw new Error(validation)}
+    if(shopMinimumFor(qSqft(),Number($('qMiles').value)||0)&&quoteHasDuplicateMinimumAddon(quoteAddons))throw new Error('Remove the Shop Minimum from Additional Services before saving. It is included in the base quote price.');
     let selectedFilmName=$('qSquareItem')?.value||'25% Ceramic Tint Install',selectedInventoryProduct=null;
     try{let products=await inventoryProducts();selectedInventoryProduct=resolveInventoryProduct(products,{square_catalog_item_name:selectedFilmName},{});if(selectedInventoryProduct)selectedFilmName=selectedInventoryProduct.name}catch(e){console.warn('Quote inventory product link:',e)}
     const now=new Date().toISOString();
@@ -3390,14 +3428,20 @@ async function createSquareDraft(quoteId,button){
   let actual=Number(quote.total_sqft)||0,billed=Math.ceil(actual);
   if(!billed)return toast('Add window measurements before creating the Square draft.');
   let item=quote.square_catalog_item_name||'25% Ceramic Tint Install';
-  if(!confirm(`Create a Square draft?\n\n${item}\n${actual.toFixed(2)} measured sq ft → ${billed} billed sq ft\n\nThe quote and linked lead will be marked Quote Sent in Dynamic Tintz OS. Square will still create a draft.`))return;
+  const minimum=shopMinimumFor(actual,Number(quote.miles)||0);
+  if(minimum){
+    if(quoteHasDuplicateMinimumAddon(quote.additional_services))return alert('This quote also contains a Shop Minimum fee in Additional Services. Open the quote and remove that fee before invoicing to avoid double billing.');
+    if(Math.abs(Number(quote.ceramic_price||0)-minimum.price)>.009)return alert(`This saved quote uses old pricing (${money(quote.ceramic_price)}). Open the quote and Save to Cloud so the ${money(minimum.price)} Shop Minimum is saved before generating a Square draft.`);
+    if(!confirm(`Confirm the actual distance from 75409 is ${Number(quote.miles||0).toFixed(1)} miles.\n\n${actual.toFixed(2)} sq ft is within the 22 sq ft shop minimum threshold.\nSquare catalog: ${minimum.squareItem}\nQuote price: ${money(minimum.price)} (before tax and other valid services).\n\nProceed with this distance and minimum tier?`))return;
+  }
+  if(!confirm(`Create a Square draft?\n\n${minimum?minimum.squareItem:item}\n${actual.toFixed(2)} measured sq ft${minimum?' · '+minimum.label:' → '+billed+' billed sq ft'}\n\nThe quote and linked lead will be marked Quote Sent in Dynamic Tintz OS. Square will still create a draft.`))return;
   let original=button?.textContent||'Create Square Draft';
   if(button){button.disabled=true;button.textContent='Creating…'}
   try{
     const {data:{session:activeSession},error:sessionError}=await sb.auth.getSession();
     if(sessionError)throw sessionError;
     if(!activeSession?.access_token)throw new Error('Your login session has expired. Sign out and sign back in.');
-    let{data,error}=await sb.functions.invoke('create-square-draft',{
+    let{data,error}=await sb.functions.invoke(minimum?'create-square-minimum-draft':'create-square-draft',{
       body:{quoteId},
       headers:{Authorization:`Bearer ${activeSession.access_token}`}
     });
@@ -3413,7 +3457,7 @@ async function createSquareDraft(quoteId,button){
     // A successful Square draft is the Quote Sent action in Dynamic Tintz OS.
     await markQuoteAndLeadSent(quoteId,{draftCreated:true});
     squareDraftSyncedQuoteIds.add(quoteId);
-    toast(data.duplicate?'Square draft already exists. Quote Sent status updated.':`Square draft created • ${data.billedSqft} sq ft • ${data.catalogItemName} • Quote Sent`);
+    toast(data.duplicate?'Square draft already exists. Quote Sent status updated.':minimum?`Square draft created • ${money(minimum.price)} ${minimum.squareItem} • Quote Sent`:`Square draft created • ${data.billedSqft} sq ft • ${data.catalogItemName} • Quote Sent`);
     await loadQuotes();
     if($('leads')?.classList.contains('active'))await loadLeads();
     await dashboard();
@@ -3658,6 +3702,7 @@ function renderQuoteResults(){
         squareItem=q.square_catalog_item_name||'25% Ceramic Tint Install',
         billed=Math.ceil(actual),
         isCare=/Cleaning$/.test(q.project_type||''),
+        savedMinimum=!isCare?shopMinimumFor(actual,Number(q.miles)||0):null,
         cleaningOption=cleaningOptionByQuote.get(q.id),
         squareButton=q.square_invoice_id
           ?`<button class="btn" disabled>Square ${squareInvoiceIsSent(q.square_status)?'Invoice':'Draft'} ${esc(q.square_invoice_number||q.square_status||'Created')}</button><button class="btn warn" data-releasesquaredraft="${q.id}">Release Square Draft</button>`
@@ -3671,7 +3716,7 @@ function renderQuoteResults(){
     const savedQuoteTotal = Number(q.ceramic_price);
     const manualDiscountBase = Math.round(actual * 1200) / 100;
     const manualDiscountCents = Math.round((manualDiscountBase - savedQuoteTotal) * 100);
-    const manualDiscount = !isCare && actual > 0 && Number.isFinite(savedQuoteTotal)
+    const manualDiscount = !isCare && !savedMinimum && actual > 0 && Number.isFinite(savedQuoteTotal)
       && savedQuoteTotal > 0 && manualDiscountCents >= 0 && manualDiscountBase > 0
       ? {
           amount: manualDiscountCents / 100,
@@ -3708,6 +3753,7 @@ function renderQuoteResults(){
           <span><b>Project</b>${esc(q.project_name||'Window Film Project')}</span>
           <span><b>${isCare?'Service':'Glass'}</b>${isCare?'Window cleaning':actual.toFixed(2)+' sq ft'}</span>
           <span><b>Price</b>${money(q.ceramic_price)}</span>
+          ${savedMinimum?`<div class="quote-shop-minimum-pill" style="grid-column:1/-1"><strong>${savedMinimum.outside?'$350 · Over 35 miles':'$250 · Within 35 miles'} SHOP MINIMUM</strong><small>${actual.toFixed(2)} sq ft · ${Number(q.miles||0).toFixed(1)} mi · Square catalog: ${esc(savedMinimum.squareItem)}. ${Math.abs(savedQuoteTotal-savedMinimum.price)>.009?'Saved price is outdated. Open and save the quote before invoicing.':'Price confirmed.'}</small></div>`:''}
           ${manualDiscount?`<div class="manual-square-discount" style="grid-column:1/-1;border:1px solid rgba(38,218,216,.45);border-radius:14px;padding:14px;background:rgba(23,192,196,.055);display:grid;gap:10px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong style="color:#32dfdf">Manual Square Discount</strong><small style="opacity:.75">Reference only · does not change invoice</small></div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px">
@@ -5598,7 +5644,7 @@ async function saveCalendarSelection(){let ids=[...$('calendarPicker').querySele
 async function connectGoogleCalendar(){let b=$('connectCalendar'),m=$('calendarMessage');b.disabled=true;m.textContent='Opening Google sign-in…';let{data,error}=await sb.functions.invoke('google-calendar-auth',{body:{action:'start'}});b.disabled=false;if(error||data?.ok===false||!data?.auth_url){m.textContent=error?.message||data?.error||'Could not start Google connection.';return}let popup=window.open(data.auth_url,'dynamicTintzGoogleCalendar','width=620,height=760');if(!popup){location.href=data.auth_url;return}let checks=0,timer=setInterval(async()=>{checks++;if(popup.closed||checks>60){clearInterval(timer);await loadCalendarStatus()}},2000)}
 async function disconnectGoogleCalendar(){if(!confirm('Disconnect Google Calendar? Existing calendar events will stay in Google, but future job changes will stop syncing.'))return;let{data,error}=await sb.functions.invoke('google-calendar-auth',{body:{action:'disconnect'}});if(error||data?.ok===false)return toast(error?.message||data?.error||'Could not disconnect calendar.');toast('Google Calendar disconnected.');await loadCalendarStatus()}
 async function testCalendarConnection(){let b=$('testCalendar'),m=$('calendarMessage'),st=$('calendarStatus');b.disabled=true;m.textContent='Testing selected calendars…';let{data,error}=await sb.functions.invoke('google-calendar-sync',{body:{test:true}});b.disabled=false;if(error||data?.ok===false){st.textContent='Needs attention';m.textContent=error?.message||data?.error||'Calendar test failed.';return}st.textContent=`${data.calendars.length} Selected`;m.textContent=`Connected to ${data.calendars.join(', ')}.`}
-if($('inventoryRollReceivedDate'))$('inventoryRollReceivedDate').value=new Date().toISOString().slice(0,10);if($('inventoryBackfillFrom'))$('inventoryBackfillFrom').value=new Date(new Date().setMonth(new Date().getMonth()-6)).toISOString().slice(0,10);bind('inventoryAddProduct','onclick',addInventoryProduct);bind('inventoryAddRoll','onclick',addInventoryRoll);bind('saveManualFilmPull','onclick',saveManualFilmPull);bind('scrapQuickAdd','onclick',addScrapFromQuickEntry);bind('scrapManualAdd','onclick',addScrapManual);bind('scrapRefresh','onclick',loadScrapInventory);bind('markSelectedScrapsUsed','onclick',markSelectedScrapsUsed);bind('clearSelectedScraps','onclick',clearScrapSelection);bind('mobileMenuBrand','onclick',openMoreMenu);bind('closeMoreMenu','onclick',closeMoreMenu);$('moreMenu')?.querySelector('.more-sheet-backdrop')?.addEventListener('click',closeMoreMenu);bind('inventoryRefresh','onclick',loadInventory);bind('inventoryQuickAddRoll','onclick',()=>openAddRollModal());bind('inventoryQuickAddFilm','onclick',openAddFilmTypeModal);bind('metricAddRoll','onclick',metricEditorAddRoll);bind('metricPullFilm','onclick',openPullFromMetricFilm);bind('metricAddFilmType','onclick',openAddFilmTypeModal);bind('saveInventoryMetricEditor','onclick',saveInventoryMetricEditor);bind('metricEditorAddRoll','onclick',metricEditorAddRoll);bind('inventoryLoadBackfill','onclick',loadInventoryBackfill);bind('inventoryAutoBackfill','onclick',autoBackfillCompletedJobs);bind('scheduleMaterialLinearFt','oninput',()=>{$('scheduleMaterialLinearFt').dataset.source='manual';$('scheduleMaterialLinearFt').dataset.optimizerPlanId='';$('scheduleMaterialLinearFt').dataset.rollWidth='';updateScheduleMaterialProjection()});bind('scheduleFilmProduct','onchange',updateScheduleMaterialProjection);bind('optimizerLoadQuote','onclick',loadSelectedOptimizerQuote);bind('optimizerRun','onclick',runRollOptimizer);bind('optimizerClear','onclick',clearRollOptimizer);bind('optimizerSavePlan','onclick',saveRollOptimizerPlan);bind('optimizerPrint','onclick',printRollOptimizer);bind('saveInstallerJobUpdate','onclick',saveInstallerJobUpdate);bind('saveScheduledJob','onclick',saveScheduledJob);bind('leadEstimateSave','onclick',saveLeadEstimate);bind('leadEstimateStart','onchange',leadEstimateAutoEnd);bind('leadEstimateEnd','onchange',()=>{$('leadEstimateModal').dataset.endManual='1'});bind('quickShotQuote','onclick',quickShotPrefill);bind('closeQuickShotPicker','onclick',closeQuickShotPicker);bind('quickShotSearch','oninput',renderQuickShotPicker);bind('closeQuickShot','onclick',closeQuickShot);bind('previewQuickShot','onclick',previewQuickShot);bind('shareQuickShot','onclick',shareQuickShot);['qsSqft','qsStandardRate','qsRate'].forEach(id=>{let el=$(id);if(el)el.addEventListener('input',updateQuickShotSummary)});bind('newQuote','onclick',()=>{saveQuoteDraftLocal();clearQuoteForm(false);updateQuoteAutosaveIndicator('New quote ready • previous draft kept in history','saved')});bind('recoverPreviousQuote','onclick',recoverPreviousQuoteDraft);$('quoteBuilderPanel')?.addEventListener('toggle',()=>{const button=$('newQuoteTop'),opened=$('quoteBuilderPanel').open;if(button){button.setAttribute('aria-expanded',String(opened));button.textContent=opened?'Close Fast Quote Builder':'+ Fast Quote Builder'}});bind('newQuoteTop','onclick',()=>{const panel=$('quoteBuilderPanel');if(!panel)return;if(panel.open){panel.open=false;return}panel.open=true;clearQuoteForm(false);panel.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('qFirst')?.focus({preventScroll:true}),350)});bind('qMultiFilm','onchange',()=>setQuoteMultiFilm($('qMultiFilm').value==='yes'));bind('addMeasure','onclick',()=>addMeasure());bind('duplicateLastMeasure','onclick',duplicateLastMeasure);bind('mobileAddWindow','onclick',()=>addMeasure());bind('mobileSaveQuote','onclick',saveCloudQuote);['qFirst','qLast','qEmail','qPhone','qAddress','qProject','qType','qSquareItem','qStatus','qMiles','qLead','qNotes'].forEach(id=>{
+if($('inventoryRollReceivedDate'))$('inventoryRollReceivedDate').value=new Date().toISOString().slice(0,10);if($('inventoryBackfillFrom'))$('inventoryBackfillFrom').value=new Date(new Date().setMonth(new Date().getMonth()-6)).toISOString().slice(0,10);bind('inventoryAddProduct','onclick',addInventoryProduct);bind('inventoryAddRoll','onclick',addInventoryRoll);bind('saveManualFilmPull','onclick',saveManualFilmPull);bind('scrapQuickAdd','onclick',addScrapFromQuickEntry);bind('scrapManualAdd','onclick',addScrapManual);bind('scrapRefresh','onclick',loadScrapInventory);bind('markSelectedScrapsUsed','onclick',markSelectedScrapsUsed);bind('clearSelectedScraps','onclick',clearScrapSelection);bind('mobileMenuBrand','onclick',openMoreMenu);bind('closeMoreMenu','onclick',closeMoreMenu);$('moreMenu')?.querySelector('.more-sheet-backdrop')?.addEventListener('click',closeMoreMenu);bind('inventoryRefresh','onclick',loadInventory);bind('inventoryQuickAddRoll','onclick',()=>openAddRollModal());bind('inventoryQuickAddFilm','onclick',openAddFilmTypeModal);bind('metricAddRoll','onclick',metricEditorAddRoll);bind('metricPullFilm','onclick',openPullFromMetricFilm);bind('metricAddFilmType','onclick',openAddFilmTypeModal);bind('saveInventoryMetricEditor','onclick',saveInventoryMetricEditor);bind('metricEditorAddRoll','onclick',metricEditorAddRoll);bind('inventoryLoadBackfill','onclick',loadInventoryBackfill);bind('inventoryAutoBackfill','onclick',autoBackfillCompletedJobs);bind('scheduleMaterialLinearFt','oninput',()=>{$('scheduleMaterialLinearFt').dataset.source='manual';$('scheduleMaterialLinearFt').dataset.optimizerPlanId='';$('scheduleMaterialLinearFt').dataset.rollWidth='';updateScheduleMaterialProjection()});bind('scheduleFilmProduct','onchange',updateScheduleMaterialProjection);bind('optimizerLoadQuote','onclick',loadSelectedOptimizerQuote);bind('optimizerRun','onclick',runRollOptimizer);bind('optimizerClear','onclick',clearRollOptimizer);bind('optimizerSavePlan','onclick',saveRollOptimizerPlan);bind('optimizerPrint','onclick',printRollOptimizer);bind('saveInstallerJobUpdate','onclick',saveInstallerJobUpdate);bind('saveScheduledJob','onclick',saveScheduledJob);bind('leadEstimateSave','onclick',saveLeadEstimate);bind('leadEstimateStart','onchange',leadEstimateAutoEnd);bind('leadEstimateEnd','onchange',()=>{$('leadEstimateModal').dataset.endManual='1'});bind('quickShotQuote','onclick',quickShotPrefill);bind('closeQuickShotPicker','onclick',closeQuickShotPicker);bind('quickShotSearch','oninput',renderQuickShotPicker);bind('closeQuickShot','onclick',closeQuickShot);bind('previewQuickShot','onclick',previewQuickShot);bind('shareQuickShot','onclick',shareQuickShot);['qsSqft','qsStandardRate','qsRate','qsMiles','qsAddress'].forEach(id=>{let el=$(id);if(el)el.addEventListener('input',updateQuickShotSummary)});bind('newQuote','onclick',()=>{saveQuoteDraftLocal();clearQuoteForm(false);updateQuoteAutosaveIndicator('New quote ready • previous draft kept in history','saved')});bind('recoverPreviousQuote','onclick',recoverPreviousQuoteDraft);$('quoteBuilderPanel')?.addEventListener('toggle',()=>{const button=$('newQuoteTop'),opened=$('quoteBuilderPanel').open;if(button){button.setAttribute('aria-expanded',String(opened));button.textContent=opened?'Close Fast Quote Builder':'+ Fast Quote Builder'}});bind('newQuoteTop','onclick',()=>{const panel=$('quoteBuilderPanel');if(!panel)return;if(panel.open){panel.open=false;return}panel.open=true;clearQuoteForm(false);panel.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('qFirst')?.focus({preventScroll:true}),350)});bind('qMultiFilm','onchange',()=>setQuoteMultiFilm($('qMultiFilm').value==='yes'));bind('addMeasure','onclick',()=>addMeasure());bind('duplicateLastMeasure','onclick',duplicateLastMeasure);bind('mobileAddWindow','onclick',()=>addMeasure());bind('mobileSaveQuote','onclick',saveCloudQuote);['qFirst','qLast','qEmail','qPhone','qAddress','qProject','qType','qSquareItem','qStatus','qMiles','qLead','qNotes'].forEach(id=>{
   let el=$(id);if(!el)return;
   el.addEventListener(el.tagName==='SELECT'?'change':'input',scheduleQuoteAutosave);
 });

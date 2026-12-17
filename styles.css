@@ -2045,3 +2045,16 @@ button.app-kpi-card{cursor:pointer}
 .auto-referral-price-row button[hidden]{display:none!important}
 .auto-referral-calculation{color:#90c2c3;font-size:12px;line-height:1.55;margin:0 0 15px;overflow-wrap:anywhere}
 @media(max-width:600px){.auto-referral-extra-grid{grid-template-columns:1fr}.auto-referral-addons summary span{font-size:10px}.auto-referral-price-row{align-items:stretch}.auto-referral-price-row button{width:100%}}
+
+/* v7.25.4: 22 sq ft shop minimum, mobile-friendly distance / Square catalog callout. */
+.quote-shop-minimum-notice,.quote-shop-minimum-pill{
+ display:flex;flex-direction:column;gap:5px;padding:12px 14px;margin:10px 0;border-radius:12px;
+ border:1px solid rgba(44,216,214,.55);background:rgba(21,160,158,.14);color:#bff9f4;
+ line-height:1.45;overflow-wrap:anywhere;min-width:0;
+}
+.quote-shop-minimum-notice strong,.quote-shop-minimum-pill strong{color:#55eeeb;letter-spacing:.045em;font-size:.86rem}
+.quote-shop-minimum-notice span,.quote-shop-minimum-pill small{font-size:.79rem;color:#e4faf9}
+.quote-shop-minimum-notice small{font-size:.72rem;color:#b4d1d0}
+.quote-shop-minimum-notice em{font-style:normal;font-size:.79rem;color:#ffe3a1;font-weight:700}
+.quote-shop-minimum-notice.hidden{display:none!important}
+@media(max-width:600px){.quote-shop-minimum-notice,.quote-shop-minimum-pill{padding:11px;margin:8px 0}}
