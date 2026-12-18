@@ -3454,6 +3454,7 @@ async function createSquareDraft(quoteId,button){
       throw new Error(message);
     }
     if(!data||data.status!=='success')throw new Error(data?.message||'Square did not create the draft.');
+    if(minimum&&!data.attachmentsVerified)throw new Error('Square draft was created without confirmed service documents. Do not publish; use Sync Service Docs after refreshing.');
     // A successful Square draft is the Quote Sent action in Dynamic Tintz OS.
     await markQuoteAndLeadSent(quoteId,{draftCreated:true});
     squareDraftSyncedQuoteIds.add(quoteId);
@@ -3464,12 +3465,35 @@ async function createSquareDraft(quoteId,button){
   }catch(error){
     console.error('createSquareDraft error',error);
     alert(error?.message||'Square draft could not be created.');
+    // An invoice may have been created and linked before a PDF upload failed.
+    // Refresh the quote list so Sync Service Docs appears without a duplicate create.
+    try { await loadQuotes(); } catch(refreshError) { console.warn('Could not refresh linked Square draft',refreshError); }
   }finally{
     if(button&&document.body.contains(button)){
       button.disabled=false;
       button.textContent=original;
     }
   }
+}
+
+async function syncSquareMinimumDocuments(quoteId,button){
+  const quote=(window._cloudQuotes||[]).find(q=>q.id===quoteId);
+  if(!quote?.square_invoice_id)return toast('No linked Square invoice was found.');
+  if(!shopMinimumFor(Number(quote.total_sqft)||0,Number(quote.miles)||0))return toast('This action is only for shop minimum invoices.');
+  if(!confirm('Check and attach missing service documents on the EXISTING Square invoice? No new invoice will be created.\n\nNote: If an older draft already displays private Angi notes, remove them in Square before sending.'))return;
+  const original=button?.textContent||'Sync Service Docs';
+  if(button){button.disabled=true;button.textContent='Checking documents…'}
+  try{
+    const {data:{session:activeSession},error:authError}=await sb.auth.getSession();
+    if(authError||!activeSession?.access_token)throw new Error('Your session has expired. Sign in again.');
+    const {data,error}=await sb.functions.invoke('create-square-minimum-draft',{
+      body:{quoteId},headers:{Authorization:`Bearer ${activeSession.access_token}`}
+    });
+    if(error){let message=error.message||'Could not verify documents.';try{let details=await error.context?.json();message=details?.message||details?.error||message}catch{}throw new Error(message)}
+    if(data?.status!=='success'||!data.attachmentsVerified)throw new Error(data?.message||'Required service documents were not confirmed.');
+    toast('Both service documents verified on the existing Square invoice. No duplicate invoice created.');
+  }catch(e){alert(e?.message||'Could not sync the service documents.');}
+  finally{if(button&&document.body.contains(button)){button.disabled=false;button.textContent=original}}
 }
 
 async function createSquareCleaningDraft(quoteId,button){
@@ -3705,7 +3729,7 @@ function renderQuoteResults(){
         savedMinimum=!isCare?shopMinimumFor(actual,Number(q.miles)||0):null,
         cleaningOption=cleaningOptionByQuote.get(q.id),
         squareButton=q.square_invoice_id
-          ?`<button class="btn" disabled>Square ${squareInvoiceIsSent(q.square_status)?'Invoice':'Draft'} ${esc(q.square_invoice_number||q.square_status||'Created')}</button><button class="btn warn" data-releasesquaredraft="${q.id}">Release Square Draft</button>`
+          ?`<button class="btn" disabled>Square ${squareInvoiceIsSent(q.square_status)?'Invoice':'Draft'} ${esc(q.square_invoice_number||q.square_status||'Created')}</button>${savedMinimum?`<button class="btn" data-syncsquaredocs="${q.id}">Sync Service Docs</button>`:''}<button class="btn warn" data-releasesquaredraft="${q.id}">Release Square Draft</button>`
           :isCare&&cleaningOption&&['sent','processing','draft_error'].includes(cleaningOption.status)
             ?`<button class="btn" disabled>${cleaningOption.status==='sent'?'Awaiting Customer Selection':'Use Cleaning Approval Panel'}</button>`
             :`<button class="btn primary" data-squaredraft="${q.id}">Create Square Draft</button>`;
@@ -3791,6 +3815,7 @@ function renderQuoteResults(){
   $('savedQuotes').querySelectorAll('[data-copyquotephone]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();copyPhone(b.dataset.copyquotephone)});
   $('savedQuotes').querySelectorAll('[data-openquote]').forEach(b=>b.onclick=e=>{e.preventDefault();openCloudQuote(b.dataset.openquote)});
   $('savedQuotes').querySelectorAll('[data-squaredraft]').forEach(b=>b.onclick=e=>{e.preventDefault();createSquareDraft(b.dataset.squaredraft,b)});
+  $('savedQuotes').querySelectorAll('[data-syncsquaredocs]').forEach(b=>b.onclick=e=>{e.preventDefault();syncSquareMinimumDocuments(b.dataset.syncsquaredocs,b)});
   $('savedQuotes').querySelectorAll('[data-releasesquaredraft]').forEach(b=>b.onclick=e=>{e.preventDefault();releaseSquareDraft(b.dataset.releasesquaredraft)});
   $('savedQuotes').querySelectorAll('[data-offercleaning]').forEach(b=>b.onclick=e=>{e.preventDefault();openCleaningOffer(b.dataset.offercleaning)});
   $('savedQuotes').querySelectorAll('[data-optimizequote]').forEach(b=>b.onclick=e=>{e.preventDefault();openQuoteInOptimizer(b.dataset.optimizequote)});
