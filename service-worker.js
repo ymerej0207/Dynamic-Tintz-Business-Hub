@@ -1,10 +1,10 @@
 /*
  * Dynamic Tintz OS service worker
- * Release: 7.25.6-invoice-privacy-docs
+ * Release: 7.25.7-invoice-auto-docs
  */
 
 const CACHE_PREFIX = "dynamic-tintz-v";
-const CACHE_NAME = `${CACHE_PREFIX}7.25.6-invoice-privacy-docs`; 
+const CACHE_NAME = `${CACHE_PREFIX}7.25.7-invoice-auto-docs`; 
 
 const APP_SHELL = [
   "./",
